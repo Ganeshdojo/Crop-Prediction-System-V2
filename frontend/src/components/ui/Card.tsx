@@ -6,12 +6,12 @@ interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const Card = forwardRef<HTMLDivElement, CardProps>(
   ({ className = "", variant = "default", ...props }, ref) => {
-    const baseClasses = "rounded-lg border";
+    const baseClasses = "rounded-2xl border transition-colors";
     
     const variantClasses = {
-      default: "bg-card text-card-foreground shadow-sm",
-      stat: "bg-card text-card-foreground shadow-sm",
-      glass: "backdrop-blur-sm bg-black/30 dark:bg-white/10 border-0",
+      default: "bg-white dark:bg-[#121215] border-zinc-200 dark:border-white/10 text-zinc-900 dark:text-zinc-100 shadow-sm",
+      stat: "bg-white dark:bg-[#121215] border-zinc-200 dark:border-white/10 text-zinc-900 dark:text-zinc-100 shadow-sm",
+      glass: "backdrop-blur-md bg-white/80 dark:bg-[#121215]/80 border-zinc-200 dark:border-white/10 shadow-sm",
     };
     
     const combinedClasses = `${baseClasses} ${variantClasses[variant]} ${className}`;
