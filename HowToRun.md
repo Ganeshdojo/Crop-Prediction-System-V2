@@ -32,6 +32,15 @@ pnpm -v
 
 If `.env` files are not already present in your folders, create them as shown below:
 
+### Backend (`django_backend/.env`)
+```env
+DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+CORS_ALLOW_ALL_ORIGINS=True
+```
+
+
+
 ### Frontend (`frontend/.env`)
 ```env
 VITE_API_URL=http://localhost:8000/api
@@ -115,3 +124,4 @@ pnpm dev
 - **PowerShell script execution error on `Activate.ps1`**: Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once in PowerShell, or use Command Prompt (`cmd`) instead.
 - **Predictions fail in browser**: Make sure **Terminal 1** (`python manage.py runserver`) is running on port `8000` and `VITE_API_URL` in `frontend/.env` points to `http://localhost:8000/api`.
 - **Port already in use**: Close any old terminal running `runserver` or `vite`, or specify another port (e.g., `python manage.py runserver 8001`).
+
