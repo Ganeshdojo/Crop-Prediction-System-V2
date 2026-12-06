@@ -25,15 +25,15 @@ export const AuthPage = ({ mode = "login" }: AuthPageProps) => {
   useEffect(() => {
     // Reset page title based on mode
     document.title = mode === "login" 
-      ? "Login | AgroPredicta" 
-      : "Sign Up | AgroPredicta";
+      ? "Login | AgroSeason" 
+      : "Sign Up | AgroSeason";
   }, [mode]);
   
   // Show loading state while Clerk loads
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-amber-600 dark:border-amber-400"></div>
       </div>
     );
   }

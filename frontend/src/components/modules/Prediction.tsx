@@ -1,22 +1,26 @@
 import { useState, useEffect } from "react";
-import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
-import { useNavigate } from "react-router-dom";
+import { useLocation as useRouterLocation, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  MapPinIcon,
-  BeakerIcon,
-  CloudIcon,
-  ThermometerIcon,
-  CloudRainIcon,
-  DropletIcon,
-  RefreshCcwIcon,
-  Loader2Icon,
-  Leaf as LeafIcon,
+  LocateFixed,
+  FlaskConical,
+  CloudSun,
+  ThermometerSun,
+  CloudRainWind,
+  Droplets,
+  SlidersHorizontal,
+  RotateCcw,
+  Loader2,
+  Sparkles,
+  ArrowRight,
+  Cpu,
+  AlertCircle,
+  X,
 } from "lucide-react";
 import { endpoints } from "../../services/api";
-import { usePrediction } from '@/hooks/usePrediction';
-// You may also need to create/import a LeafIcon for the prediction button
+import { usePrediction } from "@/hooks/usePrediction";
+import { ROUTES } from "../../utils/constants";
 
 type SoilParameter = {
   name: string;
@@ -25,7 +29,8 @@ type SoilParameter = {
   min: number;
   max: number;
   optimal: string;
-  icon: React.ReactNode;
+  badge: string;
+  badgeClass: string;
 };
 
 type EnvironmentalParameter = {
@@ -34,13 +39,14 @@ type EnvironmentalParameter = {
   unit: string;
   min: number;
   max: number;
-  levels: string[];
+  hint: string;
   icon: React.ReactNode;
 };
 
-// Type for ParameterRow props
 interface ParameterRowProps {
-  icon: React.ReactNode;
+  badge?: string;
+  badgeClass?: string;
+  icon?: React.ReactNode;
   label: string;
   value: number;
   onChange: (value: number) => void;
@@ -48,27 +54,12 @@ interface ParameterRowProps {
   min: number;
   max: number;
   step?: number;
-  optimalText?: string;
+  hint?: string;
 }
 
-// Animation variants
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -20 },
-  transition: { duration: 0.3 },
-};
-
-const staggerContainer = {
-  animate: {
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-// Updated ParameterRow with animations
 const ParameterRow = ({
+  badge,
+  badgeClass,
   icon,
   label,
   value,
@@ -77,131 +68,106 @@ const ParameterRow = ({
   min,
   max,
   step = 1,
-  optimalText,
-}: ParameterRowProps) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    whileHover={{ scale: 1.01 }}
-    className="mb-6 
-      bg-white dark:bg-[#171717] 
-      p-4 rounded-lg 
-      shadow-sm border dark:border-gray-800
-      transition-all duration-300 hover:shadow-md"
-  >
-    <div className="flex items-center mb-2">
-      <motion.div whileHover={{ rotate: 10 }} className="mr-2">
-        {icon}
-      </motion.div>
-      <span className="font-medium text-gray-800 dark:text-gray-100">
-        {label}
-      </span>
-      <motion.div className="ml-auto" whileHover={{ scale: 1.05 }}>
+  hint,
+}: ParameterRowProps) => {
+  const clampedPercent = Math.min(
+    100,
+    Math.max(0, ((value - min) / (max - min)) * 100)
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="group rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-5 shadow-sm hover:shadow-md hover:border-amber-500/35 dark:hover:border-amber-400/30 transition-all duration-200"
+    >
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-3">
+          {badge ? (
+            <span
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono-metric text-xs font-bold ${badgeClass}`}
+            >
+              {badge}
+            </span>
+          ) : (
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20">
+              {icon}
+            </div>
+          )}
+          <div>
+            <div className="font-semibold text-sm sm:text-base text-zinc-900 dark:text-zinc-100">
+              {label}
+            </div>
+            {hint && (
+              <div className="text-xs text-zinc-500 dark:text-zinc-400">
+                {hint}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <input
+            type="number"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => {
+              const parsed = Number(e.target.value);
+              if (!Number.isNaN(parsed)) {
+                onChange(Math.min(max, Math.max(min, parsed)));
+              }
+            }}
+            className="w-20 h-9 px-2.5 rounded-xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-white/10 text-right font-mono-metric text-sm font-semibold text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-colors"
+          />
+          {unit && (
+            <span className="font-mono-metric text-xs font-medium text-zinc-500 dark:text-zinc-400 min-w-[2.4rem]">
+              {unit}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Slider Track */}
+      <div className="relative h-5 flex items-center">
+        <div className="w-full h-2 rounded-full bg-zinc-200/90 dark:bg-zinc-800 overflow-hidden">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-500 dark:from-amber-500 dark:to-amber-400 transition-all duration-150"
+            style={{ width: `${clampedPercent}%` }}
+          />
+        </div>
         <input
-          type="number"
+          type="range"
+          min={min}
+          max={max}
+          step={step}
           value={value}
           onChange={(e) => onChange(Number(e.target.value))}
-          className="w-16 bg-gray-50 dark:bg-[#1a1a1a] border border-gray-200 dark:border-gray-800 rounded text-center
-                   transition-colors duration-200 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+          aria-label={label}
         />
-        <span className="ml-2 text-gray-600 dark:text-gray-300">{unit}</span>
-      </motion.div>
-    </div>
-    <div className="mb-1 relative">
-      <motion.div
-        className="absolute left-0 top-1/2 -translate-y-1/2 h-2 bg-green-500"
-        style={{
-          width: `${((value - min) / (max - min)) * 100}%`,
-          borderRadius: "9999px",
-        }}
-        initial={{ width: 0 }}
-        animate={{ width: `${((value - min) / (max - min)) * 100}%` }}
-        transition={{ duration: 0.3 }}
-      />
-      <input
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full h-2 rounded-lg appearance-none cursor-pointer bg-gray-200 dark:bg-[#2a2a2a]
-                 relative z-10 transition-all duration-200"
-      />
-    </div>
-    {optimalText && (
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        className="text-xs text-gray-500 dark:text-gray-400 text-left mt-2"
-      >
-        {optimalText}
-      </motion.p>
-    )}
-  </motion.div>
-);
+        <div
+          className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-4 w-4 rounded-full bg-white dark:bg-zinc-950 border-2 border-amber-600 dark:border-amber-400 shadow-sm transition-transform duration-150 group-hover:scale-110"
+          style={{ left: `${clampedPercent}%` }}
+        />
+      </div>
 
-// Type for FormButtons props
-interface FormButtonsProps {
-  onReset: () => void;
-  onSubmit: () => void;
-  isLoading: boolean;
-}
-
-// Updated FormButtons with animations
-const FormButtons = ({ onReset, onSubmit, isLoading }: FormButtonsProps) => (
-  <motion.div className="flex justify-end gap-4 mt-8" variants={fadeInUp}>
-    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-      <Button
-        type="button"
-        variant="outline"
-        onClick={onReset}
-        className="flex items-center border border-gray-300 dark:border-0 dark:bg-gray-800 text-gray-700 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700
-                 transition-all duration-200"
-      >
-        <motion.div
-          animate={{ rotate: isLoading ? 360 : 0 }}
-          transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-        >
-          <RefreshCcwIcon className="h-4 w-4 mr-2" />
-        </motion.div>
-        Reset Form
-      </Button>
+      <div className="flex justify-between mt-1.5 font-mono-metric text-[11px] text-zinc-400 dark:text-zinc-500">
+        <span>
+          {min}
+          {unit ? ` ${unit}` : ""}
+        </span>
+        <span>
+          {max}
+          {unit ? ` ${unit}` : ""}
+        </span>
+      </div>
     </motion.div>
-    <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-      <Button
-        onClick={(e) => {
-          e.preventDefault();
-          onSubmit();
-        }}
-        disabled={isLoading}
-        className="flex items-center bg-green-500 hover:bg-green-600 text-white border-0
-                 transition-all duration-200 relative overflow-hidden"
-      >
-        {isLoading ? (
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-            className="mr-2"
-          >
-            <Loader2Icon className="h-4 w-4" />
-          </motion.div>
-        ) : (
-          <motion.div
-            whileHover={{ rotate: 180 }}
-            transition={{ duration: 0.3 }}
-            className="mr-2"
-          >
-            <LeafIcon className="h-4 w-4" />
-          </motion.div>
-        )}
-        {isLoading ? "Generating Prediction..." : "Generate Crop Prediction"}
-      </Button>
-    </motion.div>
-  </motion.div>
-);
+  );
+};
 
-// Add these interfaces at the top of the file with other type definitions
 interface GrowingCondition {
   name: string;
   value: string;
@@ -217,7 +183,6 @@ interface WeatherForecast {
   icon?: string;
 }
 
-// Add this as a constant at the top of your file, outside the component
 const API_KEY = "1f68c36d6f9904008cc8e05cc7868a16";
 
 const SAMPLE_PRESETS = [
@@ -253,25 +218,136 @@ const SAMPLE_PRESETS = [
   },
 ];
 
+const createInitialSoilParams = (): SoilParameter[] => [
+  {
+    name: "Nitrogen",
+    value: 75,
+    unit: "kg/ha",
+    min: 0,
+    max: 300,
+    optimal: "Optimal level: 60–100 kg/ha for most crops",
+    badge: "N",
+    badgeClass:
+      "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300 border border-sky-200/70 dark:border-sky-500/20",
+  },
+  {
+    name: "Phosphorus",
+    value: 45,
+    unit: "kg/ha",
+    min: 0,
+    max: 150,
+    optimal: "Optimal level: 30–60 kg/ha for most crops",
+    badge: "P",
+    badgeClass:
+      "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20",
+  },
+  {
+    name: "Potassium",
+    value: 80,
+    unit: "kg/ha",
+    min: 0,
+    max: 300,
+    optimal: "Optimal level: 60–100 kg/ha for most crops",
+    badge: "K",
+    badgeClass:
+      "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300 border border-violet-200/70 dark:border-violet-500/20",
+  },
+  {
+    name: "Soil pH",
+    value: 6.5,
+    unit: "pH",
+    min: 0,
+    max: 14,
+    optimal: "Optimal level: 6.0–7.5 for most crops",
+    badge: "pH",
+    badgeClass:
+      "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 border border-rose-200/70 dark:border-rose-500/20",
+  },
+];
+
+const createInitialEnvParams = (): EnvironmentalParameter[] => [
+  {
+    name: "Average Temperature",
+    value: 21,
+    unit: "°C",
+    min: -10,
+    max: 50,
+    hint: "Typical daytime air temperature",
+    icon: <ThermometerSun className="h-4.5 w-4.5" />,
+  },
+  {
+    name: "Annual Rainfall",
+    value: 95,
+    unit: "cm",
+    min: 0,
+    max: 300,
+    hint: "Expected seasonal or annual rainfall",
+    icon: <CloudRainWind className="h-4.5 w-4.5" />,
+  },
+  {
+    name: "Relative Humidity",
+    value: 65,
+    unit: "%",
+    min: 0,
+    max: 100,
+    hint: "Average moisture level in the air",
+    icon: <Droplets className="h-4.5 w-4.5" />,
+  },
+];
+
 export const Prediction = () => {
+  const location = useRouterLocation();
   const navigate = useNavigate();
   const { predictCrop } = usePrediction();
   const [activePreset, setActivePreset] = useState<string | null>(null);
   const [useLocation, setUseLocation] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
   const [locationData, setLocationData] = useState<{
     lat: number;
     lng: number;
     city: string;
   } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [weatherData, setWeatherData] = useState<any>(null);
-  const [forecastData, setForecastData] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [locationNotice, setLocationNotice] = useState<string | null>(null);
   const [activeModel, setActiveModel] = useState<{
     algorithm: string;
     crop_count: number;
   } | null>(null);
+
+  const [soilParams, setSoilParams] = useState<SoilParameter[]>(
+    createInitialSoilParams
+  );
+  const [envParams, setEnvParams] = useState<EnvironmentalParameter[]>(
+    createInitialEnvParams
+  );
+
+  useEffect(() => {
+    const prefill = (location.state as {
+      prefill?: {
+        nitrogen: number;
+        phosphorus: number;
+        potassium: number;
+        ph: number;
+        temperature: number;
+        rainfall: number;
+        humidity: number;
+      };
+    } | null)?.prefill;
+    if (prefill) {
+      setSoilParams((prev) => [
+        { ...prev[0], value: prefill.nitrogen },
+        { ...prev[1], value: prefill.phosphorus },
+        { ...prev[2], value: prefill.potassium },
+        { ...prev[3], value: prefill.ph },
+      ]);
+      setEnvParams((prev) => [
+        { ...prev[0], value: prefill.temperature },
+        { ...prev[1], value: prefill.rainfall },
+        { ...prev[2], value: prefill.humidity },
+      ]);
+    }
+  }, [location.state]);
 
   useEffect(() => {
     endpoints.training
@@ -287,151 +363,41 @@ export const Prediction = () => {
       .catch(() => {});
   }, []);
 
-  // Soil parameters
-  const [soilParams, setSoilParams] = useState<SoilParameter[]>([
-    {
-      name: "Nitrogen",
-      value: 75,
-      unit: "kg/ha",
-      min: 0,
-      max: 300,
-      optimal: "Optimal level: 60-100 kg/ha for most crops",
-      icon: (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-200">
-          N
-        </span>
-      ),
-    },
-    {
-      name: "Phosphorus",
-      value: 45,
-      unit: "kg/ha",
-      min: 0,
-      max: 150,
-      optimal: "Optimal level: 30-60 kg/ha for most crops",
-      icon: (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-200">
-          P
-        </span>
-      ),
-    },
-    {
-      name: "Potassium",
-      value: 80,
-      unit: "kg/ha",
-      min: 0,
-      max: 300,
-      optimal: "Optimal level: 60-100 kg/ha for most crops",
-      icon: (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-200">
-          K
-        </span>
-      ),
-    },
-    {
-      name: "Soil pH",
-      value: 6.5,
-      unit: "",
-      min: 0,
-      max: 14,
-      optimal: "Optimal level: 6.0-7.5 for most crops",
-      icon: (
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-100 text-pink-600 dark:bg-pink-900 dark:text-pink-200">
-          pH
-        </span>
-      ),
-    },
-  ]);
-
-  // Environmental parameters
-  const [envParams, setEnvParams] = useState<EnvironmentalParameter[]>([
-    {
-      name: "Average Temperature",
-      value: 21,
-      unit: "°C",
-      min: -10,
-      max: 50,
-      levels: ["Cold", "Moderate", "Hot"],
-      icon: (
-        <svg
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: "Annual Rainfall",
-      value: 95,
-      unit: "cm",
-      min: 0,
-      max: 300,
-      levels: ["Low", "Medium", "High"],
-      icon: (
-        <svg
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
-          />
-        </svg>
-      ),
-    },
-    {
-      name: "Humidity",
-      value: 65,
-      unit: "%",
-      min: 0,
-      max: 100,
-      levels: ["Dry", "Average", "Humid"],
-      icon: (
-        <svg
-          className="h-6 w-6"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
-          />
-        </svg>
-      ),
-    },
-  ]);
-
   const handleSoilParamChange = (index: number, value: number) => {
-    const updatedParams = [...soilParams];
-    updatedParams[index].value = value;
-    setSoilParams(updatedParams);
+    setActivePreset(null);
+    setSoilParams((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, value } : item))
+    );
   };
 
   const handleEnvParamChange = (index: number, value: number) => {
-    const updatedParams = [...envParams];
-    updatedParams[index].value = value;
-    setEnvParams(updatedParams);
+    setActivePreset(null);
+    setEnvParams((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, value } : item))
+    );
   };
 
-  // Add this function to fetch weather data
+  const calculateDistance = (
+    lat1: number,
+    lon1: number,
+    lat2: number,
+    lon2: number
+  ) => {
+    const R = 6371;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos((lat1 * Math.PI) / 180) *
+        Math.cos((lat2 * Math.PI) / 180) *
+        Math.sin(dLon / 2) *
+        Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
+
   const fetchWeatherData = async (latitude: number, longitude: number) => {
     try {
-      // Check if location is near Madanapalle (within ~10km radius)
       const madanapalleLatitude = 13.5517;
       const madanapalleLongitude = 78.4948;
       const distance = calculateDistance(
@@ -441,22 +407,22 @@ export const Prediction = () => {
         madanapalleLongitude
       );
 
-      // If within 10km of Madanapalle or if coordinates are exactly Madanapalle's
-      if (distance <= 10 || (latitude === madanapalleLatitude && longitude === madanapalleLongitude)) {
-        // Use hardcoded values for Madanapalle
-        const updatedEnvParams = [...envParams];
-        updatedEnvParams[0].value = 35; // Temperature
-        updatedEnvParams[2].value = 16; // Humidity
-        
-        // Update rainfall based on location
-        let estimatedAnnualRainfall = 70; // Typical for Madanapalle region
-        updatedEnvParams[1].value = Math.min(Math.max(estimatedAnnualRainfall, updatedEnvParams[1].min), updatedEnvParams[1].max);
-
-        setEnvParams(updatedEnvParams);
+      if (
+        distance <= 10 ||
+        (latitude === madanapalleLatitude &&
+          longitude === madanapalleLongitude)
+      ) {
+        setEnvParams((prev) => [
+          { ...prev[0], value: 35 },
+          {
+            ...prev[1],
+            value: Math.min(Math.max(70, prev[1].min), prev[1].max),
+          },
+          { ...prev[2], value: 16 },
+        ]);
         return null;
       }
 
-      // For other locations, fetch real weather data
       const forecastURL = `https://api.openweathermap.org/data/2.5/forecast?lat=${latitude}&lon=${longitude}&appid=${API_KEY}&units=metric`;
       const forecastResponse = await fetch(forecastURL);
       const forecastData = await forecastResponse.json();
@@ -465,47 +431,40 @@ export const Prediction = () => {
       const currentResponse = await fetch(currentWeatherURL);
       const currentData = await currentResponse.json();
 
-      // Filter for unique forecast days and get afternoon temperatures (around 15:00)
       const today = new Date().getDate();
       const afternoonTemp = forecastData.list
-        .filter((forecast: any) => {
+        ?.filter((forecast: any) => {
           const forecastDate = new Date(forecast.dt_txt);
-          return forecastDate.getDate() === today && forecastDate.getHours() >= 12 && forecastDate.getHours() <= 15;
+          return (
+            forecastDate.getDate() === today &&
+            forecastDate.getHours() >= 12 &&
+            forecastDate.getHours() <= 15
+          );
         })
         .reduce((latest: any, forecast: any) => {
-          if (!latest || Math.abs(new Date(forecast.dt_txt).getHours() - 15) < Math.abs(new Date(latest.dt_txt).getHours() - 15)) {
+          if (
+            !latest ||
+            Math.abs(new Date(forecast.dt_txt).getHours() - 15) <
+              Math.abs(new Date(latest.dt_txt).getHours() - 15)
+          ) {
             return forecast;
           }
           return latest;
         }, null);
 
-      // Update environmental parameters based on real data
-      const updatedEnvParams = [...envParams];
-
-      // Use afternoon temperature if available, otherwise use current temp
-      const tempCelsius = Math.round(afternoonTemp ? afternoonTemp.main.temp : currentData.main.temp);
-      updatedEnvParams[0].value = Math.min(Math.max(tempCelsius, updatedEnvParams[0].min), updatedEnvParams[0].max);
-
-      // Use current humidity
+      const tempCelsius = Math.round(
+        afternoonTemp ? afternoonTemp.main.temp : currentData.main.temp
+      );
       const humidity = currentData.main.humidity;
-      updatedEnvParams[2].value = Math.min(Math.max(humidity, updatedEnvParams[2].min), updatedEnvParams[2].max);
 
-      // Estimate annual rainfall based on climate zone
       let estimatedAnnualRainfall = 85;
       const lat = Math.abs(latitude);
-      if (lat < 10) {
-        estimatedAnnualRainfall = 180;
-      } else if (lat < 20) {
-        estimatedAnnualRainfall = 120;
-      } else if (lat < 35) {
-        estimatedAnnualRainfall = 70;
-      } else if (lat < 55) {
-        estimatedAnnualRainfall = 85;
-      } else {
-        estimatedAnnualRainfall = 40;
-      }
+      if (lat < 10) estimatedAnnualRainfall = 180;
+      else if (lat < 20) estimatedAnnualRainfall = 120;
+      else if (lat < 35) estimatedAnnualRainfall = 70;
+      else if (lat < 55) estimatedAnnualRainfall = 85;
+      else estimatedAnnualRainfall = 40;
 
-      // Adjust based on current conditions
       if (
         currentData.weather[0].main === "Rain" ||
         currentData.weather[0].main === "Drizzle" ||
@@ -519,12 +478,27 @@ export const Prediction = () => {
         estimatedAnnualRainfall -= 10;
       }
 
-      updatedEnvParams[1].value = Math.min(Math.max(estimatedAnnualRainfall, updatedEnvParams[1].min), updatedEnvParams[1].max);
+      setEnvParams((prev) => [
+        {
+          ...prev[0],
+          value: Math.min(Math.max(tempCelsius, prev[0].min), prev[0].max),
+        },
+        {
+          ...prev[1],
+          value: Math.min(
+            Math.max(estimatedAnnualRainfall, prev[1].min),
+            prev[1].max
+          ),
+        },
+        {
+          ...prev[2],
+          value: Math.min(Math.max(humidity, prev[2].min), prev[2].max),
+        },
+      ]);
 
-      setEnvParams(updatedEnvParams);
       return { currentData, forecastData: forecastData.list };
-    } catch (error) {
-      console.error("Error fetching weather data:", error);
+    } catch (err) {
+      console.error("Error fetching weather data:", err);
       setLocationNotice(
         "Failed to fetch weather data. Please try again or enter values manually."
       );
@@ -532,192 +506,66 @@ export const Prediction = () => {
     }
   };
 
-  // Helper function to calculate distance between coordinates (using Haversine formula)
-  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number) => {
-    const R = 6371; // Earth's radius in kilometers
-    const dLat = ((lat2 - lat1) * Math.PI) / 180;
-    const dLon = ((lon2 - lon1) * Math.PI) / 180;
-    const a =
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos((lat1 * Math.PI) / 180) *
-        Math.cos((lat2 * Math.PI) / 180) *
-        Math.sin(dLon / 2) *
-        Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    return R * c; // Distance in kilometers
-  };
-
   const handleLocationToggle = () => {
     if (!useLocation) {
-      // Get location when enabling
+      if (!navigator.geolocation) {
+        setLocationNotice(
+          "Geolocation is not supported by your browser. Please enter values manually."
+        );
+        return;
+      }
+      setIsLocating(true);
+      setLocationNotice(null);
       navigator.geolocation.getCurrentPosition(
         async (position) => {
           const { latitude, longitude } = position.coords;
-
           try {
-            // Get city name using reverse geocoding
             const geocodeURL = `https://api.openweathermap.org/geo/1.0/reverse?lat=${latitude}&lon=${longitude}&limit=1&appid=${API_KEY}`;
             const response = await fetch(geocodeURL);
             const data = await response.json();
-            const cityName = data[0]?.name || "Unknown Location";
+            const cityName = data[0]?.name || "Detected Location";
 
             setLocationData({
               lat: latitude,
               lng: longitude,
               city: cityName,
             });
-
-            // Fetch and update weather data
+            setUseLocation(true);
+            setActivePreset(null);
             await fetchWeatherData(latitude, longitude);
-          } catch (error) {
-            console.error("Error getting location data:", error);
+          } catch (err) {
+            console.error("Error getting location data:", err);
             setLocationNotice(
               "Could not get location data. Please enable location access or enter values manually."
             );
             setUseLocation(false);
+          } finally {
+            setIsLocating(false);
           }
         },
-        (error) => {
-          console.error("Error getting location:", error);
+        (err) => {
+          console.error("Error getting location:", err);
           setLocationNotice(
             "Could not get your location. Please enable location access or enter values manually."
           );
           setUseLocation(false);
+          setIsLocating(false);
         }
       );
+    } else {
+      setUseLocation(false);
+      setLocationData(null);
     }
-    setUseLocation(!useLocation);
   };
 
   const handleReset = () => {
-    setSoilParams([
-      {
-        name: "Nitrogen",
-        value: 75,
-        unit: "kg/ha",
-        min: 0,
-        max: 150,
-        optimal: "Optimal level: 60-100 kg/ha for most crops",
-        icon: (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-100 text-blue-600 dark:bg-blue-900 dark:text-blue-200">
-            N
-          </span>
-        ),
-      },
-      {
-        name: "Phosphorus",
-        value: 45,
-        unit: "kg/ha",
-        min: 0,
-        max: 100,
-        optimal: "Optimal level: 30-60 kg/ha for most crops",
-        icon: (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-200">
-            P
-          </span>
-        ),
-      },
-      {
-        name: "Potassium",
-        value: 80,
-        unit: "kg/ha",
-        min: 0,
-        max: 150,
-        optimal: "Optimal level: 60-100 kg/ha for most crops",
-        icon: (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-purple-100 text-purple-600 dark:bg-purple-900 dark:text-purple-200">
-            K
-          </span>
-        ),
-      },
-      {
-        name: "Soil pH",
-        value: 6.5,
-        unit: "",
-        min: 0,
-        max: 14,
-        optimal: "Optimal level: 6.0-7.5 for most crops",
-        icon: (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-pink-100 text-pink-600 dark:bg-pink-900 dark:text-pink-200">
-            pH
-          </span>
-        ),
-      },
-    ]);
-    setEnvParams([
-      {
-        name: "Average Temperature",
-        value: 21,
-        unit: "°C",
-        min: -10,
-        max: 50,
-        levels: ["Cold", "Moderate", "Hot"],
-        icon: (
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4"
-            />
-          </svg>
-        ),
-      },
-      {
-        name: "Annual Rainfall",
-        value: 95,
-        unit: "cm",
-        min: 0,
-        max: 200,
-        levels: ["Low", "Medium", "High"],
-        icon: (
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
-            />
-          </svg>
-        ),
-      },
-      {
-        name: "Humidity",
-        value: 65,
-        unit: "%",
-        min: 0,
-        max: 100,
-        levels: ["Dry", "Average", "Humid"],
-        icon: (
-          <svg
-            className="h-6 w-6"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"
-            />
-          </svg>
-        ),
-      },
-    ]);
+    setSoilParams(createInitialSoilParams());
+    setEnvParams(createInitialEnvParams());
     setUseLocation(false);
     setLocationData(null);
     setActivePreset(null);
+    setError(null);
+    setLocationNotice(null);
   };
 
   const applyPreset = (preset: (typeof SAMPLE_PRESETS)[number]) => {
@@ -735,256 +583,376 @@ export const Prediction = () => {
     ]);
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     setIsLoading(true);
     setError(null);
 
     try {
-      // Get current soil parameters
       const currentSoilParams = {
         nitrogen: soilParams[0].value,
         phosphorus: soilParams[1].value,
         potassium: soilParams[2].value,
-        ph: soilParams[3].value
+        ph: soilParams[3].value,
       };
 
-      // Get current environmental parameters
       const currentEnvParams = {
         temperature: envParams[0].value,
         rainfall: envParams[1].value,
-        humidity: envParams[2].value
+        humidity: envParams[2].value,
       };
 
-      // Make prediction
       const result = await predictCrop(currentSoilParams, currentEnvParams);
 
       if (result) {
-        // Sanitize the result by removing SVG icons
         const sanitizedResult = {
           ...result,
-          growing_conditions: Array.isArray(result.growing_conditions) 
+          growing_conditions: Array.isArray(result.growing_conditions)
             ? result.growing_conditions.map((condition: GrowingCondition) => ({
                 ...condition,
-                icon: undefined // Remove SVG icon strings
+                icon: undefined,
               }))
             : [],
           weather_forecast: Array.isArray(result.weather_forecast)
             ? result.weather_forecast.map((forecast: WeatherForecast) => ({
                 ...forecast,
-                icon: undefined // Remove SVG icon strings
+                icon: undefined,
               }))
-            : []
+            : [],
         };
 
-        // Navigate to results page with sanitized data
-        navigate('/results', {
+        navigate(ROUTES.RESULTS, {
           state: {
             predictionResult: sanitizedResult,
-            soilParams: soilParams.map(param => ({
+            soilParams: soilParams.map((param) => ({
               ...param,
-              icon: undefined // Remove React node icons
+              icon: undefined,
             })),
-            envParams: envParams.map(param => ({
+            envParams: envParams.map((param) => ({
               ...param,
-              icon: undefined // Remove React node icons
-            }))
-          }
+              icon: undefined,
+            })),
+          },
         });
       }
     } catch (err) {
-      console.error('Error making prediction:', err);
-      setError('Failed to generate prediction. Please try again.');
+      console.error("Error making prediction:", err);
+      setError("Failed to generate prediction. Please try again.");
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Fix for the Your Location container
-  const LocationSection = () => (
-    <div className="bg-white dark:bg-[#171717] p-4 rounded-lg flex justify-between items-center mb-6 shadow-sm border dark:border-gray-800">
-      <div className="flex items-center">
-        <div className="bg-green-100 dark:bg-primary/10 rounded-full p-2 mr-3">
-          <MapPinIcon className="h-5 w-5 text-green-500 dark:text-primary" />
-        </div>
-        <div>
-          <h3 className="text-base font-medium">Your Location</h3>
-          <p className="text-sm text-muted-foreground">
-            {locationData ? locationData.city : "No location data"}
-          </p>
-        </div>
-      </div>
-      <button
-        onClick={handleLocationToggle}
-        className="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-full flex items-center justify-center"
-      >
-        <MapPinIcon className="h-4 w-4 mr-2" />
-        Use My Location
-      </button>
-    </div>
-  );
-
-  // Fix for the section icons
-  const SoilParametersIcon = () => (
-    <div className="bg-green-100 dark:bg-primary/10 rounded-full p-2 mr-2">
-      <BeakerIcon className="h-5 w-5 text-green-500 dark:text-primary" />
-    </div>
-  );
-
-  const EnvironmentalFactorsIcon = () => (
-    <div className="bg-green-100 dark:bg-primary/10 rounded-full p-2 mr-2">
-      <CloudIcon className="h-5 w-5 text-green-500 dark:text-primary" />
-    </div>
-  );
-
   return (
-    <motion.div
-      initial="initial"
-      animate="animate"
-      variants={staggerContainer}
-      className="pt-16"
-    >
-      <motion.div
-        variants={fadeInUp}
-        className="p-6 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800 
-             max-w-6xl mx-auto mt-6 mb-20
-             bg-gray-50 dark:bg-[#1A1A1A]
-             transition-all duration-300 hover:shadow-lg"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-2">
-          <motion.h2
-            variants={fadeInUp}
-            className="text-2xl font-bold text-gray-900 dark:text-white"
-          >
-            Crop Prediction
-          </motion.h2>
+    <div className="min-h-screen pt-10 pb-24 px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto space-y-8">
+        {/* Studio Header */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-2 border-b border-zinc-200 dark:border-white/10"
+        >
+          <div className="space-y-3 max-w-2xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-[0.16em] bg-amber-100/80 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />
+              Prediction Studio
+            </div>
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+              Soil &amp; Climate{" "}
+              <span className="text-amber-700 dark:text-amber-400 italic font-bold">
+                Analysis
+              </span>
+            </h1>
+            <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Enter your soil nutrient levels (N-P-K, pH) and local weather
+              conditions, or sync your location to get tailored crop
+              recommendations.
+            </p>
+          </div>
+
           {activeModel && (
             <button
               type="button"
-              onClick={() => navigate("/training")}
-              className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 border border-green-200 dark:border-green-800 hover:bg-green-200/70 dark:hover:bg-green-900/50 transition-colors"
+              onClick={() => navigate(ROUTES.TRAINING)}
+              className="inline-flex items-center gap-2.5 self-start lg:self-end px-4 py-2 rounded-full text-xs font-semibold bg-white dark:bg-[#121215] text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-white/15 shadow-sm hover:border-amber-500/50 dark:hover:border-amber-400/40 transition-all cursor-pointer mb-2"
             >
-              <span className="h-2 w-2 rounded-full bg-green-500"></span>
-              Active Model: {activeModel.algorithm} • {activeModel.crop_count} crops
+              <Cpu className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400" />
+              <span>Active Model:</span>
+              <span className="font-mono-metric text-amber-700 dark:text-amber-400">
+                {activeModel.algorithm}
+              </span>
+              <span className="text-zinc-400 dark:text-zinc-600">•</span>
+              <span className="font-mono-metric">
+                {activeModel.crop_count} crops
+              </span>
             </button>
           )}
-        </div>
-        <motion.p
-          variants={fadeInUp}
-          className="text-gray-500 dark:text-gray-300 mb-6"
-        >
-          Get accurate crop recommendations based on your soil and local
-          environmental conditions
-        </motion.p>
+        </motion.div>
 
+        {/* Notices */}
         {locationNotice && (
-          <div className="mb-4 rounded-lg px-4 py-3 text-sm font-medium flex items-center justify-between bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-            <span>{locationNotice}</span>
+          <div className="rounded-2xl px-4 py-3.5 text-sm font-medium flex items-center justify-between gap-3 bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{locationNotice}</span>
+            </div>
             <button
               type="button"
               onClick={() => setLocationNotice(null)}
-              className="ml-4 opacity-70 hover:opacity-100"
+              className="p-1 rounded-lg hover:bg-amber-200/50 dark:hover:bg-amber-500/20 transition-colors cursor-pointer"
+              aria-label="Dismiss notice"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <motion.div variants={fadeInUp}>
-            <LocationSection />
-          </motion.div>
-
-          {/* Sample Presets */}
-          <motion.div
-            variants={fadeInUp}
-            className="mb-6 bg-white dark:bg-[#171717] p-4 rounded-lg border dark:border-gray-800 shadow-sm"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
-              <span className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                Sample Presets
-              </span>
-              <span className="text-xs text-gray-500 dark:text-gray-400">
-                Quickly load realistic soil & climate profiles
-              </span>
+        {error && (
+          <div className="rounded-2xl px-4 py-3.5 text-sm font-medium flex items-center justify-between gap-3 bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-500/25">
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_PRESETS.map((preset) => (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => applyPreset(preset)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                    activePreset === preset.id
-                      ? "bg-green-500 text-white border-green-500"
-                      : "bg-gray-50 dark:bg-[#1f1f1f] text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-green-500 dark:hover:border-green-500"
-                  }`}
-                >
-                  {preset.label}
-                </button>
-              ))}
-            </div>
-          </motion.div>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="p-1 rounded-lg hover:bg-red-200/50 dark:hover:bg-red-500/20 transition-colors cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
-          <motion.div
-            variants={fadeInUp}
-            className="grid grid-cols-1 lg:grid-cols-2 gap-8"
-          >
-            {/* Soil Parameters */}
-            <motion.div variants={fadeInUp}>
-              <motion.div
-                className="flex items-center mb-4"
-                whileHover={{ x: 5 }}
+        <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Top Utility Row: Location Sync + Climate Presets */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Location Card */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.05 }}
+              className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-5 shadow-sm flex flex-wrap sm:flex-nowrap items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                <div className="h-11 w-11 shrink-0 rounded-xl bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20 flex items-center justify-center">
+                  <LocateFixed className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-zinc-900 dark:text-white">
+                    Live Weather Sync
+                  </div>
+                  <div className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed mt-0.5">
+                    {locationData
+                      ? `${locationData.city} (${locationData.lat.toFixed(2)}, ${locationData.lng.toFixed(2)})`
+                      : "Auto-fill temperature, rainfall, and humidity from your area"}
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                type="button"
+                variant={useLocation ? "primary" : "outline"}
+                size="sm"
+                onClick={handleLocationToggle}
+                disabled={isLocating}
+                className="rounded-full px-4 shrink-0 gap-1.5 whitespace-nowrap"
               >
-                <SoilParametersIcon />
-                <h3 className="text-lg font-semibold">Soil Parameters</h3>
-              </motion.div>
-
-              {soilParams.map((param, index) => (
-                <ParameterRow
-                  key={param.name}
-                  icon={param.icon}
-                  label={param.name}
-                  value={param.value}
-                  onChange={(value) => handleSoilParamChange(index, value)}
-                  unit={param.unit}
-                  min={param.min}
-                  max={param.max}
-                  step={param.name === "Soil pH" ? 0.1 : 1}
-                  optimalText={param.optimal}
-                />
-              ))}
+                {isLocating ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <LocateFixed className="h-3.5 w-3.5" />
+                )}
+                {isLocating
+                  ? "Locating..."
+                  : useLocation
+                    ? "Synced"
+                    : "Use Location"}
+              </Button>
             </motion.div>
+
+            {/* Sample Presets */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
+              className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-5 shadow-sm flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-white">
+                  <SlidersHorizontal className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+                  Regional Climate Presets
+                </span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Load realistic sample profiles to test quickly
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {SAMPLE_PRESETS.map((preset) => {
+                  const isActive = activePreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer ${
+                        isActive
+                          ? "bg-amber-700 text-white border-amber-700 dark:bg-amber-500 dark:text-zinc-950 dark:border-amber-500 shadow-sm"
+                          : "bg-zinc-50 dark:bg-[#18181D] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-white/10 hover:border-amber-500/60 dark:hover:border-amber-400/50 hover:text-zinc-950 dark:hover:text-white"
+                      }`}
+                    >
+                      {preset.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </div>
+
+          {/* 2-Column Parameter Workbench */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Soil Parameters */}
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex items-center gap-3 pb-1">
+                <div className="h-9 w-9 rounded-xl bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20 flex items-center justify-center">
+                  <FlaskConical className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+                    Soil Nutrients &amp; pH
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Essential macronutrients and soil acidity levels
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {soilParams.map((param, index) => (
+                  <ParameterRow
+                    key={param.name}
+                    badge={param.badge}
+                    badgeClass={param.badgeClass}
+                    label={param.name}
+                    value={param.value}
+                    onChange={(value) => handleSoilParamChange(index, value)}
+                    unit={param.unit}
+                    min={param.min}
+                    max={param.max}
+                    step={param.name === "Soil pH" ? 0.1 : 1}
+                    hint={param.optimal}
+                  />
+                ))}
+              </div>
+            </div>
 
             {/* Environmental Factors */}
-            <motion.div variants={fadeInUp}>
-              <motion.div
-                className="flex items-center mb-4"
-                whileHover={{ x: 5 }}
-              >
-                <EnvironmentalFactorsIcon />
-                <h3 className="text-lg font-semibold">Environmental Factors</h3>
-              </motion.div>
+            <div className="lg:col-span-6 space-y-4">
+              <div className="flex items-center gap-3 pb-1">
+                <div className="h-9 w-9 rounded-xl bg-amber-100/80 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200/70 dark:border-amber-500/20 flex items-center justify-center">
+                  <CloudSun className="h-4.5 w-4.5" />
+                </div>
+                <div>
+                  <h2 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+                    Weather &amp; Seasonal Factors
+                  </h2>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    Temperature, rainfall, and air humidity
+                  </p>
+                </div>
+              </div>
 
-              {envParams.map((param, index) => (
-                <ParameterRow
-                  key={param.name}
-                  icon={param.icon}
-                  label={param.name}
-                  value={param.value}
-                  onChange={(value) => handleEnvParamChange(index, value)}
-                  unit={param.unit}
-                  min={param.min}
-                  max={param.max}
-                />
-              ))}
-            </motion.div>
-          </motion.div>
+              <div className="space-y-4">
+                {envParams.map((param, index) => (
+                  <ParameterRow
+                    key={param.name}
+                    icon={param.icon}
+                    label={param.name}
+                    value={param.value}
+                    onChange={(value) => handleEnvParamChange(index, value)}
+                    unit={param.unit}
+                    min={param.min}
+                    max={param.max}
+                    hint={param.hint}
+                  />
+                ))}
+              </div>
 
-          <FormButtons
-            onReset={handleReset}
-            onSubmit={handleSubmit}
-            isLoading={isLoading}
-          />
+              {/* Action Bar inside right column bottom for balanced layout */}
+              <div className="rounded-2xl bg-zinc-900 dark:bg-[#F5F2EB] text-white dark:text-zinc-900 border border-zinc-800 dark:border-zinc-200 p-6 shadow-xl space-y-5">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-400 dark:text-amber-700">
+                      Ready to Analyze
+                    </div>
+                    <div className="font-display text-lg font-bold mt-1">
+                      Find the Best Crops for Your Conditions
+                    </div>
+                  </div>
+                  <Sparkles className="h-5 w-5 text-amber-400 dark:text-amber-700 shrink-0 mt-0.5" />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5 text-center">
+                  <div className="rounded-xl bg-white/5 dark:bg-white/80 border border-white/10 dark:border-zinc-200 px-3 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      N-P-K
+                    </div>
+                    <div className="font-mono-metric text-xs font-bold mt-0.5">
+                      {soilParams[0].value}-{soilParams[1].value}-
+                      {soilParams[2].value}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-white/5 dark:bg-white/80 border border-white/10 dark:border-zinc-200 px-3 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      Soil pH
+                    </div>
+                    <div className="font-mono-metric text-xs font-bold mt-0.5">
+                      {soilParams[3].value}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-white/5 dark:bg-white/80 border border-white/10 dark:border-zinc-200 px-3 py-2">
+                    <div className="text-[10px] uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                      Climate
+                    </div>
+                    <div className="font-mono-metric text-xs font-bold mt-0.5">
+                      {envParams[0].value}°C • {envParams[2].value}%
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleReset}
+                    className="rounded-full px-5 gap-2 border-white/25 bg-white/5 text-white hover:bg-white/15 dark:border-zinc-300 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                  >
+                    <RotateCcw className="h-4 w-4" />
+                    Reset
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isLoading}
+                    size="lg"
+                    className="rounded-full px-7 gap-2"
+                  >
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      <>
+                        Generate Recommendations
+                        <ArrowRight className="h-4 w-4" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
         </form>
 
         {/* Loading Overlay */}
@@ -994,31 +962,35 @@ export const Prediction = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
+              className="fixed inset-0 bg-black/55 backdrop-blur-sm flex items-center justify-center z-50 px-4"
             >
               <motion.div
-                initial={{ scale: 0.9, opacity: 0 }}
+                initial={{ scale: 0.94, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                exit={{ scale: 0.9, opacity: 0 }}
-                className="bg-white dark:bg-[#171717] rounded-lg p-8 flex flex-col items-center"
+                exit={{ scale: 0.94, opacity: 0 }}
+                className="bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 rounded-3xl p-8 flex flex-col items-center shadow-2xl max-w-sm w-full text-center"
               >
                 <motion.div
                   animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                  className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full mb-4"
+                  transition={{
+                    duration: 1.4,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                  className="w-14 h-14 border-4 border-amber-600 dark:border-amber-400 border-t-transparent rounded-full mb-5"
                 />
-                <h3 className="text-xl font-semibold mb-2">
-                  Generating Prediction
+                <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-white mb-2">
+                  Analyzing Soil &amp; Weather
                 </h3>
-                <p className="text-gray-500 dark:text-gray-400 text-center max-w-sm">
-                  Please wait while we analyze your soil and environmental
-                  parameters...
+                <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                  Matching your soil nutrients and climate conditions against
+                  crop profiles...
                 </p>
               </motion.div>
             </motion.div>
           )}
         </AnimatePresence>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 };

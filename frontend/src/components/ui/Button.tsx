@@ -1,4 +1,5 @@
 import { forwardRef } from "react";
+import { twMerge } from "tailwind-merge";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "outline" | "ghost";
@@ -22,7 +23,12 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       lg: "h-11 px-8",
     };
     
-    const combinedClasses = `${baseClasses} ${variantClasses[variant]} ${sizeClasses[size]} ${className}`;
+    const combinedClasses = twMerge(
+      baseClasses,
+      variantClasses[variant],
+      sizeClasses[size],
+      className
+    );
     
     return <button className={combinedClasses} ref={ref} {...props} />;
   }

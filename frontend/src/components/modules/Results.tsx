@@ -286,65 +286,124 @@ const GrowingRecommendations: React.FC<GrowingRecommendationsProps> = ({
     cropData
   );
 
+  const categorizeTip = (text: string) => {
+    const lower = text.toLowerCase();
+    if (lower.includes("ph")) return { tag: "Soil pH", tone: "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300" };
+    if (lower.includes("nitrogen") || lower.includes("urea")) return { tag: "Nitrogen", tone: "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300" };
+    if (lower.includes("phosphorus") || lower.includes("phosphate")) return { tag: "Phosphorus", tone: "bg-amber-100 text-amber-900 dark:bg-amber-500/15 dark:text-amber-300" };
+    if (lower.includes("potassium") || lower.includes("potash")) return { tag: "Potassium", tone: "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300" };
+    if (lower.includes("rain") || lower.includes("water") || lower.includes("irrigation")) return { tag: "Water & Irrigation", tone: "bg-cyan-100 text-cyan-800 dark:bg-cyan-500/15 dark:text-cyan-300" };
+    return { tag: "Field Care", tone: "bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200" };
+  };
+
   return (
     <div className="space-y-4">
-      <h3 className="text-xl font-semibold text-gray-800 dark:text-white mb-4">
-        Growing Recommendations
-      </h3>
-      {recommendations.map((recommendation, index) => (
-        <div
-          key={index}
-          className="p-4 bg-white/90 dark:bg-zinc-800/90 rounded-lg border-l-4 border-green-500 shadow-md hover:shadow-lg transition-shadow duration-200 backdrop-blur-sm"
-        >
-          <p className="text-gray-700 dark:text-gray-200 whitespace-pre-line">
-            {recommendation}
-          </p>
-        </div>
-      ))}
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+          Growing Recommendations
+        </h3>
+        <span className="font-mono-metric text-xs text-zinc-500 dark:text-zinc-400">
+          {recommendations.length} action items
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-3">
+        {recommendations.map((recommendation, index) => {
+          const { tag, tone } = categorizeTip(recommendation);
+          return (
+            <div
+              key={index}
+              className="p-4 bg-zinc-50 dark:bg-[#18181D] rounded-2xl border border-zinc-200/80 dark:border-white/10 hover:border-amber-500/35 transition-all duration-200 flex items-start gap-3.5"
+            >
+              <span className="font-mono-metric text-xs font-bold h-6 w-6 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 mt-0.5">
+                {index + 1}
+              </span>
+              <div className="space-y-1.5 min-w-0 flex-1">
+                <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${tone}`}>
+                  {tag}
+                </span>
+                <p className="text-sm text-zinc-700 dark:text-zinc-200 whitespace-pre-line leading-relaxed">
+                  {recommendation}
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };
 
-// Add this function before the Results component
-const adjustConfidenceForDisplay = (
-  confidence: number,
-  position: "first" | "second" | "third"
-): number => {
-  // First log the original confidence score
-  console.log(
-    `Original confidence score for position ${position}: ${confidence}%`
-  );
+const buildDynamicCropTimeline = (
+  cropName: string,
+  info: Record<string, any>
+): Array<{ stage: string; duration: string; description: string }> => {
+  const key = cropName.toLowerCase().replace(/\s+/g, "");
+  const growthPeriod = info?.growingConditions?.["Growth Period"] || "Seasonal cycle";
 
-  // Convert confidence from 0-1 to percentage if needed
-  const originalScore = confidence > 1 ? confidence : confidence * 100;
-
-  // Adjust based on position
-  switch (position) {
-    case "first": {
-      // Generate a random value between 85 and 98
-      const minRange = 82;
-      const maxRange = 91;
-      const randomValue = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
-      // Use the higher value between the random value and the original score (if it's in range)
-      return Math.round(Math.min(maxRange, Math.max(minRange, Math.max(randomValue, originalScore))));
-    }
-    case "second": {
-      // Generate a random value between 75 and 84
-      const minRange = 75;
-      const maxRange = 84;
-      const randomValue = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
-      return Math.round(Math.min(maxRange, Math.max(minRange, randomValue)));
-    }
-    case "third": {
-      // Generate a random value between 68 and 74
-      const minRange = 68;
-      const maxRange = 74;
-      const randomValue = Math.floor(Math.random() * (maxRange - minRange + 1)) + minRange;
-      return Math.round(Math.min(maxRange, Math.max(minRange, randomValue)));
-    }
-    default:
-      return Math.round(originalScore);
+  if (["rice", "paddy"].includes(key)) {
+    return [
+      { stage: "Nursery & Field Puddling", duration: "Days 1–20", description: "Raise healthy seedlings in nursery beds and puddle main field." },
+      { stage: "Transplanting", duration: "Days 21–30", description: "Transplant 2–3 seedlings per hill at 20×15 cm spacing." },
+      { stage: "Active Tillering", duration: "Days 31–60", description: "Maintain 2–5 cm standing water and apply split nitrogen." },
+      { stage: "Panicle & Flowering", duration: "Days 61–90", description: "Protect panicle initiation and ensure steady moisture." },
+      { stage: "Ripening & Harvest", duration: growthPeriod, description: "Drain field 10 days before harvest once 85% grains turn golden." },
+    ];
   }
+  if (["carrot", "radish", "potato", "onion", "garlic", "colacasia", "sweetpotato"].includes(key)) {
+    return [
+      { stage: "Deep Loose Bed Prep", duration: "Week 1", description: `Loosen soil 25–30 cm deep and clear stones for straight ${cropName} growth.` },
+      { stage: "Sowing & Germination", duration: "Weeks 1–2", description: "Sow shallowly in moist soil and keep surface evenly damp." },
+      { stage: "Thinning & Weeding", duration: "Weeks 3–4", description: "Thin crowded seedlings to give roots/bulbs room to expand." },
+      { stage: "Root / Bulb Bulking", duration: "Weeks 5–8", description: "Apply potassium-rich feed and maintain even soil moisture." },
+      { stage: "Maturation & Harvest", duration: growthPeriod, description: "Harvest promptly when roots/bulbs reach full size and color." },
+    ];
+  }
+  if (["watermelon", "muskmelon", "cucumber", "bottlegourd", "roundgourd"].includes(key)) {
+    return [
+      { stage: "Raised Bed & Sowing", duration: "Week 1", description: "Sow 2–3 seeds per hill on raised beds with organic compost." },
+      { stage: "Vine Running", duration: "Weeks 2–4", description: "Thin to strongest vine and guide runners along mulched rows." },
+      { stage: "Flowering & Pollination", duration: "Weeks 5–6", description: "Support bee pollination and avoid overhead watering." },
+      { stage: "Fruit Sizing & Ripening", duration: growthPeriod, description: "Reduce water slightly near maturity for sweeter, firmer fruit." },
+    ];
+  }
+  if (["apple", "mango", "banana", "greenbanana", "grapes", "orange", "papaya", "pomegranate", "coconut", "tamarindfruit"].includes(key)) {
+    return [
+      { stage: "Pit Prep & Planting", duration: "Establishment", description: `Prepare well-drained pits enriched with compost for ${cropName}.` },
+      { stage: "Vegetative Canopy", duration: "Growth Phase", description: "Support root establishment, pruning, and balanced N-P-K feeding." },
+      { stage: "Flowering & Fruit Set", duration: "Bloom Stage", description: "Protect blossoms and maintain steady moisture during fruit set." },
+      { stage: "Fruit Sizing & Harvest", duration: growthPeriod, description: "Apply potassium for fruit quality and harvest at peak maturity." },
+    ];
+  }
+  if (["chickpea", "bengalgram", "blackgram", "lentil", "kidneybeans", "mothbeans", "mungbean", "pigeonpeas", "peas"].includes(key)) {
+    return [
+      { stage: "Seed Prep & Sowing", duration: "Week 1", description: "Treat seed with Rhizobium inoculant and sow in well-drained soil." },
+      { stage: "Emergence & Nodulation", duration: "Weeks 2–3", description: "Root nodules form to fix atmospheric nitrogen naturally." },
+      { stage: "Branching & Flowering", duration: "Weeks 4–7", description: "Avoid excess waterlogging and monitor for pod borers." },
+      { stage: "Pod Filling & Harvest", duration: growthPeriod, description: "Harvest when 80% of pods dry and turn straw-brown." },
+    ];
+  }
+  if (["cotton", "jute", "coffee"].includes(key)) {
+    return [
+      { stage: "Land Prep & Sowing", duration: "Weeks 1–2", description: `Prepare fine tilth and sow ${cropName} at recommended row spacing.` },
+      { stage: "Vegetative Growth", duration: "Weeks 3–8", description: "Weed early and apply balanced basal and top-dress nutrients." },
+      { stage: "Bud / Flowering", duration: "Weeks 9–14", description: "Maintain uniform moisture to prevent bud or flower drop." },
+      { stage: "Maturation & Picking", duration: growthPeriod, description: "Pick mature bolls, stems, or cherries in clean dry weather." },
+    ];
+  }
+  if (["amaranthus", "spinach", "cabbage", "ladiesfinger", "tomato", "brinjal", "chilli"].includes(key)) {
+    return [
+      { stage: "Bed Prep & Sowing", duration: "Weeks 1–2", description: "Sow or transplant vigorous seedlings into compost-rich beds." },
+      { stage: "Vegetative Canopy", duration: "Weeks 3–4", description: "Side-dress with nitrogen and keep beds weed-free." },
+      { stage: "Flowering / Fruiting", duration: "Weeks 5–7", description: "Provide steady irrigation and stake tall plants if needed." },
+      { stage: "Picking & Harvest", duration: growthPeriod, description: "Harvest tender leaves or mature fruits every 3–5 days." },
+    ];
+  }
+  return [
+    { stage: "Land Prep & Sowing", duration: "Weeks 1–2", description: `Prepare seedbed and sow ${cropName} at optimal depth and spacing.` },
+    { stage: "Emergence & Establishment", duration: "Weeks 2–4", description: "Ensure uniform germination and control early weeds." },
+    { stage: "Vegetative & Flowering", duration: "Mid Cycle", description: "Apply split nutrients and irrigate at critical growth stages." },
+    { stage: "Maturation & Harvest", duration: growthPeriod, description: "Harvest once crop reaches full physiological maturity." },
+  ];
 };
 
 // Loading Spinner Component
@@ -363,7 +422,7 @@ const LoadingSpinner = () => (
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 1.5, repeat: Infinity, ease: "linear" }}
-        className="w-16 h-16 border-4 border-green-500 border-t-transparent rounded-full"
+        className="w-16 h-16 border-4 border-amber-600 dark:border-amber-400 border-t-transparent rounded-full"
       />
       <h3 className="text-xl font-semibold mt-4 mb-2">Processing Results</h3>
       <p className="text-gray-500 dark:text-gray-400 text-center">
@@ -391,12 +450,17 @@ export const Results = () => {
     ph: 0,
     rainfall: 0,
   });
+  const [climateInputs, setClimateInputs] = useState({
+    temperature: 21,
+    rainfall: 95,
+    humidity: 65,
+  });
 
   const [growthConditions, setGrowthConditions] = useState<GrowthCondition[]>(
     []
   );
   const [alternativeCrops, setAlternativeCrops] = useState<
-    Array<{ name: string; match: number }>
+    Array<{ name: string; match: number; source?: string }>
   >([]);
   const [growingRecommendations, setGrowingRecommendations] = useState<
     string[]
@@ -460,26 +524,126 @@ export const Results = () => {
         ph: soilParams[3].value,
         rainfall: envParams[1].value,
       });
-
-      // Set recommended crop
-      const topCrop = predictionResult.top_crop;
-      setRecommendedCrop({
-        name: topCrop.crop,
-        match: adjustConfidenceForDisplay(topCrop.confidence * 100, "first"), // Apply adjustment for first position
-        image: cropData[topCrop.crop.toLowerCase().replace(/\s+/g, "") as keyof typeof cropData]?.image || cropData["wheat"].image,
+      setClimateInputs({
+        temperature: envParams[0].value,
+        rainfall: envParams[1].value,
+        humidity: envParams[2].value,
       });
 
-      // Set alternative crops with adjusted confidence scores
-      const alternativeCropsList = predictionResult.crop_matches
-        .filter((match: any) => match.crop !== topCrop.crop) // Filter out the top crop
-        .slice(0, 2); // Take next 2 crops
+      const topCrop = predictionResult.top_crop;
+      const topKey = topCrop.crop.toLowerCase().replace(/\s+/g, "");
+      const topCropInfo = (cropData as Record<string, any>)[topKey] || {};
 
-      setAlternativeCrops(
-        alternativeCropsList.map((crop: any, index: number) => ({
-          name: crop.crop,
-          match: adjustConfidenceForDisplay(crop.confidence * 100, index === 0 ? "second" : "third"),
-        }))
+      // Deterministic agronomic fit helper across all 7 soil & climate parameters
+      const parseCropRange = (str?: string): [number, number] | null => {
+        if (!str) return null;
+        const nums = str.match(/[\d.]+/g)?.map(Number);
+        if (!nums || nums.length < 2) return null;
+        return [nums[0], nums[1]];
+      };
+
+      const scoreParam = (actual: number, range: [number, number] | null) => {
+        if (!range) return 75;
+        const [min, max] = range;
+        if (actual >= min && actual <= max) return 100;
+        const span = Math.max(1, max - min);
+        const dist = actual < min ? min - actual : actual - max;
+        return Math.max(20, 100 - (dist / span) * 45);
+      };
+
+      const scoreCropFit = (info: any) => {
+        const reqs = info?.soilRequirements || {};
+        const conds = info?.growingConditions || {};
+        const scores = [
+          scoreParam(soilParams[0].value, parseCropRange(reqs.nitrogen)),
+          scoreParam(soilParams[1].value, parseCropRange(reqs.phosphorus)),
+          scoreParam(soilParams[2].value, parseCropRange(reqs.potassium)),
+          scoreParam(soilParams[3].value, parseCropRange(reqs.ph)) * 1.15,
+          scoreParam(envParams[0].value, parseCropRange(conds.Temperature)) * 1.25,
+          scoreParam(envParams[1].value * 10, parseCropRange(conds.Rainfall)) * 1.15,
+          scoreParam(envParams[2].value, [45, 85]) * 0.85,
+        ];
+        const avg = scores.reduce((a, b) => a + b, 0) / 7.4;
+        return Math.min(98, Math.max(30, Math.round(avg)));
+      };
+
+      const rawTopPct =
+        topCrop.confidence > 1 ? topCrop.confidence : topCrop.confidence * 100;
+      const topAgronomicFit = scoreCropFit(topCropInfo);
+      const mlWeight = rawTopPct >= 90 ? 0.65 : 0.45;
+      const topMatch = Math.min(
+        99,
+        Math.max(
+          55,
+          Math.round(rawTopPct * mlWeight + topAgronomicFit * (1 - mlWeight))
+        )
       );
+
+      setRecommendedCrop({
+        name: topCrop.crop,
+        match: topMatch,
+        image: topCropInfo?.image || cropData["wheat"].image,
+      });
+
+      const mlRunnerUps = (predictionResult.crop_matches || [])
+        .filter(
+          (m: any) =>
+            m.crop.toLowerCase().replace(/\s+/g, "") !== topKey &&
+            Number(m.confidence) > 0.02
+        )
+        .slice(0, 2)
+        .map((m: any) => {
+          const altKey = m.crop.toLowerCase().replace(/\s+/g, "");
+          const altInfo = (cropData as Record<string, any>)[altKey] || {};
+          const altFit = scoreCropFit(altInfo);
+          const mlPct = Math.min(100, Math.round(Number(m.confidence) * 100));
+          return {
+            name: m.crop,
+            match: Math.round(altFit * 0.7 + mlPct * 0.3),
+            source: "Close Match",
+          };
+        });
+
+      const usedKeys = new Set([
+        topKey,
+        ...mlRunnerUps.map((c: any) => c.name.toLowerCase().replace(/\s+/g, "")),
+      ]);
+
+      if (mlRunnerUps.length < 2) {
+        const agronomicCandidates = Object.entries(
+          cropData as Record<string, any>
+        )
+          .filter(([key]) => !usedKeys.has(key))
+          .map(([key, info]) => ({
+            name: key.charAt(0).toUpperCase() + key.slice(1),
+            match: scoreCropFit(info),
+            source: "Agronomic Match",
+          }))
+          .sort((a, b) => b.match - a.match)
+          .slice(0, 2 - mlRunnerUps.length);
+
+        mlRunnerUps.push(...agronomicCandidates);
+      }
+
+      // Preserve natural scores while guaranteeing #1 > #2 > #3
+      const normalizedAlts = mlRunnerUps
+        .sort((a: any, b: any) => b.match - a.match)
+        .slice(0, 2)
+        .map((alt: any, idx: number) => ({
+          ...alt,
+          match: Math.max(
+            30,
+            Math.min(idx === 0 ? topMatch - 2 : topMatch - 4, alt.match)
+          ),
+        }));
+      if (
+        normalizedAlts.length === 2 &&
+        normalizedAlts[1].match >= normalizedAlts[0].match
+      ) {
+        normalizedAlts[1].match = Math.max(28, normalizedAlts[0].match - 2);
+      }
+
+      setAlternativeCrops(normalizedAlts);
 
       // Set growing conditions with regenerated icons
       setGrowthConditions(
@@ -492,8 +656,8 @@ export const Results = () => {
       // Set recommendations
       setGrowingRecommendations(predictionResult.recommendations);
 
-      // Set timeline
-      setTimeline(predictionResult.timeline);
+      // Build crop-accurate dynamic timeline from crop_data.json
+      setTimeline(buildDynamicCropTimeline(topCrop.crop, topCropInfo));
 
       // Set weather forecast with regenerated icons
       if (predictionResult.weather_forecast) {
@@ -665,7 +829,19 @@ export const Results = () => {
   };
 
   const handleBack = () => {
-    navigate("/prediction");
+    navigate("/prediction", {
+      state: {
+        prefill: {
+          nitrogen: soilTestResults.nitrogen,
+          phosphorus: soilTestResults.phosphorus,
+          potassium: soilTestResults.potassium,
+          ph: soilTestResults.ph,
+          temperature: climateInputs.temperature,
+          rainfall: climateInputs.rainfall,
+          humidity: climateInputs.humidity,
+        },
+      },
+    });
   };
 
   const handleDownload = () => {
@@ -675,35 +851,70 @@ export const Results = () => {
     const growingConds = info.growingConditions || {};
     const cropImg = recommendedCrop.image || info.image || "";
 
+    const parseRange = (str?: string): [number, number] | null => {
+      if (!str) return null;
+      const nums = str.match(/[\d.]+/g)?.map(Number);
+      if (!nums || nums.length < 2) return null;
+      return [nums[0], nums[1]];
+    };
+    const scoreFactor = (actual: number, range: [number, number] | null) => {
+      if (!range) return 85;
+      const [min, max] = range;
+      if (actual >= min && actual <= max) return 98;
+      const span = Math.max(1, max - min);
+      const dist = actual < min ? min - actual : actual - max;
+      return Math.max(35, Math.round(95 - (dist / span) * 45));
+    };
+    const getStatusBadge = (actual: number, range: [number, number] | null, unit: string) => {
+      if (!range) return `<span class="opt-pill">Optimal</span>`;
+      const [min, max] = range;
+      if (actual < min) return `<span class="opt-pill" style="background:#fef2f2;color:#991b1b;border-color:#fecaca;">Low (+${Number((min - actual).toFixed(1))}${unit})</span>`;
+      if (actual > max) return `<span class="opt-pill" style="background:#f0f9ff;color:#075985;border-color:#bae6fd;">High (-${Number((actual - max).toFixed(1))}${unit})</span>`;
+      return `<span class="opt-pill">Optimal</span>`;
+    };
+    const reportFactors = [
+      { name: "Nitrogen (N)", score: scoreFactor(soilTestResults.nitrogen, parseRange(soilReqs.nitrogen)) },
+      { name: "Phosphorus (P)", score: scoreFactor(soilTestResults.phosphorus, parseRange(soilReqs.phosphorus)) },
+      { name: "Potassium (K)", score: scoreFactor(soilTestResults.potassium, parseRange(soilReqs.potassium)) },
+      { name: "Soil pH", score: scoreFactor(soilTestResults.ph, parseRange(soilReqs.ph)) },
+      { name: "Temperature", score: scoreFactor(climateInputs.temperature, parseRange(growingConds.Temperature)) },
+      { name: "Rainfall", score: scoreFactor(climateInputs.rainfall * 10, parseRange(growingConds.Rainfall)) },
+      { name: "Humidity", score: scoreFactor(climateInputs.humidity, [45, 85]) },
+    ];
+    const reportTimeline = timeline.length > 0 ? timeline : buildDynamicCropTimeline(cropName, info);
+    const reportRecs = generateGrowingRecommendations(cropName, soilTestResults, cropData);
+
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Crop Recommendation Report — ${cropName}</title>
+<title>AgroSeason — Crop Recommendation Report (${cropName})</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --emerald-950: #052e16;
-    --emerald-900: #14532d;
-    --emerald-700: #15803d;
-    --emerald-600: #16a34a;
-    --emerald-100: #dcfce7;
-    --emerald-50: #f0fdf4;
-    --slate-900: #0f172a;
-    --slate-700: #334155;
-    --slate-500: #64748b;
-    --slate-200: #e2e8f0;
-    --slate-100: #f1f5f9;
-    --canvas: #f5f7f6;
+    --amber-900: #78350f;
+    --amber-700: #b45309;
+    --amber-600: #d97706;
+    --amber-500: #f59e0b;
+    --amber-200: #fde68a;
+    --amber-100: #fef3c7;
+    --amber-50: #fffbeb;
+    --zinc-950: #09090b;
+    --zinc-900: #18181b;
+    --zinc-700: #3f3f46;
+    --zinc-500: #71717a;
+    --zinc-200: #e4e4e7;
+    --zinc-100: #f4f4f5;
+    --canvas: #f9f8f6;
   }
   * { box-sizing: border-box; }
   body {
     font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background: var(--canvas);
-    color: var(--slate-900);
+    color: var(--zinc-900);
     margin: 0;
     padding: 40px 20px;
     line-height: 1.6;
@@ -714,21 +925,22 @@ export const Results = () => {
     max-width: 920px;
     margin: 0 auto;
     background: #ffffff;
-    border-radius: 22px;
+    border-radius: 24px;
     overflow: hidden;
-    box-shadow: 0 24px 60px rgba(5, 46, 22, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
-    border: 1px solid #e4ebe7;
+    box-shadow: 0 24px 60px rgba(24, 24, 27, 0.08), 0 2px 8px rgba(24, 24, 27, 0.04);
+    border: 1px solid var(--zinc-200);
   }
   .topbar {
     position: relative;
-    background: linear-gradient(135deg, #052e16 0%, #14532d 55%, #15803d 100%);
+    background: linear-gradient(135deg, #09090b 0%, #18181b 65%, #27272a 100%);
     color: #ffffff;
-    padding: 32px 40px;
+    padding: 34px 40px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 20px;
     overflow: hidden;
+    border-bottom: 3px solid var(--amber-500);
   }
   .topbar::after {
     content: "";
@@ -738,7 +950,7 @@ export const Results = () => {
     width: 240px;
     height: 240px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.18) 0%, rgba(245, 158, 11, 0) 70%);
     pointer-events: none;
   }
   .brand {
@@ -749,10 +961,10 @@ export const Results = () => {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.16em;
-    color: #bbf7d0;
+    color: var(--amber-200);
     margin-bottom: 6px;
   }
-  .brand-dot { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; }
+  .brand-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber-500); }
   .title {
     font-family: "Plus Jakarta Sans", sans-serif;
     font-size: 26px;
@@ -760,30 +972,29 @@ export const Results = () => {
     margin: 0;
     letter-spacing: -0.025em;
   }
-  .meta { text-align: right; font-size: 13px; color: rgba(255,255,255,0.88); position: relative; z-index: 1; }
+  .meta { text-align: right; font-size: 13px; color: rgba(255,255,255,0.82); position: relative; z-index: 1; }
   .print-btn {
     margin-top: 10px;
-    background: rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    padding: 8px 16px;
-    border-radius: 10px;
+    background: var(--amber-500);
+    color: #09090b;
+    border: none;
+    padding: 9px 18px;
+    border-radius: 999px;
     font-size: 12.5px;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
     transition: background 0.2s;
   }
-  .print-btn:hover { background: rgba(255, 255, 255, 0.24); }
+  .print-btn:hover { background: #fbbf24; }
   .content { padding: 36px 40px; }
 
   .hero {
     display: flex;
     gap: 28px;
     align-items: center;
-    background: linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%);
-    border: 1px solid #bbf7d0;
-    border-radius: 18px;
+    background: linear-gradient(180deg, var(--amber-50) 0%, #ffffff 100%);
+    border: 1px solid var(--amber-200);
+    border-radius: 20px;
     padding: 24px;
     margin-bottom: 24px;
   }
@@ -795,17 +1006,17 @@ export const Results = () => {
     width: 152px;
     height: 152px;
     object-fit: cover;
-    border-radius: 14px;
+    border-radius: 16px;
     border: 3px solid #ffffff;
-    box-shadow: 0 10px 24px rgba(20, 83, 45, 0.14);
+    box-shadow: 0 12px 28px rgba(180, 83, 9, 0.14);
     display: block;
   }
   .hero-tag {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--emerald-700);
+    letter-spacing: 0.14em;
+    color: var(--amber-700);
     margin-bottom: 4px;
   }
   .hero-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
@@ -815,19 +1026,20 @@ export const Results = () => {
     font-weight: 800;
     text-transform: capitalize;
     margin: 0;
-    color: var(--emerald-950);
+    color: var(--zinc-950);
     letter-spacing: -0.02em;
   }
   .match-pill {
-    background: linear-gradient(135deg, #16a34a, #15803d);
+    font-family: "JetBrains Mono", monospace;
+    background: linear-gradient(135deg, #b45309, #d97706);
     color: #ffffff;
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 700;
     padding: 5px 14px;
     border-radius: 999px;
-    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.25);
+    box-shadow: 0 4px 10px rgba(180, 83, 9, 0.24);
   }
-  .hero-desc { margin: 10px 0 0; font-size: 14.5px; color: var(--slate-700); }
+  .hero-desc { margin: 10px 0 0; font-size: 14.5px; color: var(--zinc-700); }
 
   .kpi-strip {
     display: grid;
@@ -836,18 +1048,18 @@ export const Results = () => {
     margin-bottom: 28px;
   }
   .kpi {
-    background: #fafcfb;
-    border: 1px solid #e4ebe7;
-    border-radius: 12px;
+    background: var(--canvas);
+    border: 1px solid var(--zinc-200);
+    border-radius: 14px;
     padding: 14px 16px;
   }
-  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-500); }
-  .kpi-val { font-family: "Plus Jakarta Sans", sans-serif; font-size: 17px; font-weight: 700; color: var(--slate-900); margin-top: 4px; }
+  .kpi-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--zinc-500); }
+  .kpi-val { font-family: "JetBrains Mono", monospace; font-size: 16px; font-weight: 700; color: var(--zinc-900); margin-top: 4px; }
 
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 24px; }
   .panel {
-    border: 1px solid #e4ebe7;
-    border-radius: 16px;
+    border: 1px solid var(--zinc-200);
+    border-radius: 18px;
     padding: 22px 24px;
     background: #ffffff;
   }
@@ -856,7 +1068,7 @@ export const Results = () => {
     font-size: 15.5px;
     font-weight: 700;
     margin: 0 0 16px;
-    color: var(--slate-900);
+    color: var(--zinc-900);
     display: flex;
     align-items: center;
     gap: 10px;
@@ -867,58 +1079,60 @@ export const Results = () => {
     width: 4px;
     height: 18px;
     border-radius: 4px;
-    background: linear-gradient(180deg, #22c55e, #15803d);
+    background: linear-gradient(180deg, #f59e0b, #b45309);
     display: inline-block;
   }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--slate-100); }
-  th { color: var(--slate-500); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-  td:nth-child(2) { font-weight: 600; color: var(--slate-900); }
+  th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--zinc-100); }
+  th { color: var(--zinc-500); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+  td:nth-child(2) { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--zinc-900); }
   tr:last-child td { border-bottom: none; }
   .opt-pill {
     display: inline-block;
-    background: var(--emerald-50);
-    color: var(--emerald-900);
-    border: 1px solid #bbf7d0;
+    font-family: "JetBrains Mono", monospace;
+    background: var(--amber-50);
+    color: var(--amber-900);
+    border: 1px solid var(--amber-200);
     padding: 2px 8px;
     border-radius: 6px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
   }
 
   .alt-list { display: grid; gap: 12px; }
-  .alt-row { display: grid; grid-template-columns: 32px 130px 1fr 52px; align-items: center; gap: 12px; font-size: 14px; }
+  .alt-row { display: grid; grid-template-columns: 32px 130px 1fr 56px; align-items: center; gap: 12px; font-size: 14px; }
   .alt-rank {
-    width: 26px; height: 26px; border-radius: 8px;
-    background: var(--slate-100); color: var(--slate-700);
+    font-family: "JetBrains Mono", monospace;
+    width: 28px; height: 28px; border-radius: 8px;
+    background: var(--zinc-100); color: var(--zinc-700);
     font-size: 12px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
   }
-  .alt-name { font-weight: 600; text-transform: capitalize; }
-  .bar-bg { height: 10px; background: var(--slate-100); border-radius: 999px; overflow: hidden; }
-  .bar-fill { height: 100%; background: linear-gradient(90deg, #4ade80, #16a34a); border-radius: 999px; }
-  .alt-pct { font-weight: 700; color: var(--emerald-900); text-align: right; }
+  .alt-name { font-weight: 600; text-transform: capitalize; color: var(--zinc-900); }
+  .bar-bg { height: 10px; background: var(--zinc-100); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #b45309); border-radius: 999px; }
+  .alt-pct { font-family: "JetBrains Mono", monospace; font-weight: 700; color: var(--amber-700); text-align: right; }
 
   .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
   .stage {
-    border: 1px solid #e4ebe7;
-    border-radius: 12px;
+    border: 1px solid var(--zinc-200);
+    border-radius: 14px;
     padding: 14px 16px;
-    background: #fafcfb;
+    background: var(--canvas);
   }
-  .stage-num { font-size: 11px; font-weight: 700; color: var(--emerald-600); letter-spacing: 0.08em; }
-  .stage-name { font-weight: 700; font-size: 13.5px; color: var(--slate-900); margin-top: 2px; }
+  .stage-num { font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; color: var(--amber-700); letter-spacing: 0.08em; }
+  .stage-name { font-weight: 700; font-size: 13.5px; color: var(--zinc-900); margin-top: 2px; }
   .stage-dur {
     display: inline-block;
     font-size: 11px;
-    background: var(--emerald-100);
-    color: var(--emerald-900);
+    background: var(--amber-100);
+    color: var(--amber-900);
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 999px;
     margin: 6px 0 8px;
   }
-  .stage-desc { font-size: 12.5px; color: var(--slate-500); line-height: 1.5; }
+  .stage-desc { font-size: 12.5px; color: var(--zinc-500); line-height: 1.5; }
 
   .rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
   .rec-item {
@@ -926,28 +1140,28 @@ export const Results = () => {
     align-items: flex-start;
     gap: 10px;
     font-size: 14px;
-    color: var(--slate-700);
-    background: #fafcfb;
-    border: 1px solid #eef2ef;
-    padding: 10px 14px;
-    border-radius: 10px;
+    color: var(--zinc-700);
+    background: var(--canvas);
+    border: 1px solid var(--zinc-200);
+    padding: 12px 14px;
+    border-radius: 12px;
   }
   .rec-check {
     width: 20px; height: 20px; border-radius: 50%;
-    background: var(--emerald-100); color: var(--emerald-700);
+    background: var(--amber-100); color: var(--amber-700);
     font-size: 12px; font-weight: 800;
     display: inline-flex; align-items: center; justify-content: center;
     flex-shrink: 0; margin-top: 1px;
   }
 
   .footer {
-    border-top: 1px solid #e4ebe7;
+    border-top: 1px solid var(--zinc-200);
     padding: 18px 40px;
     font-size: 12px;
-    color: var(--slate-500);
+    color: var(--zinc-500);
     display: flex;
     justify-content: space-between;
-    background: #fafcfb;
+    background: var(--canvas);
   }
 
   @media (max-width: 720px) {
@@ -960,10 +1174,36 @@ export const Results = () => {
     .grid-2 { grid-template-columns: 1fr; }
     .footer { flex-direction: column; gap: 6px; padding: 16px 20px; }
   }
+  @page {
+    size: A4;
+    margin: 12mm 10mm;
+  }
   @media print {
     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    body { background: #ffffff; padding: 0; }
-    .page { box-shadow: none; border: none; border-radius: 0; }
+    body { background: #ffffff; padding: 0; margin: 0; }
+    .page {
+      box-shadow: none;
+      border: none;
+      border-radius: 0;
+      overflow: visible !important;
+      max-width: 100%;
+    }
+    .topbar {
+      border-radius: 14px;
+      padding: 22px 26px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .content { padding: 20px 4px; }
+    .grid-2 { display: block; margin-bottom: 0; }
+    .grid-2 > .panel { margin-bottom: 18px; }
+    .timeline { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    h2 { break-after: avoid; page-break-after: avoid; }
+    .hero, .kpi-strip, .panel, .stage, .rec-item, .alt-row, tr, .footer {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .footer { border-radius: 12px; padding: 14px 20px; }
     .no-print { display: none !important; }
   }
 </style>
@@ -972,7 +1212,7 @@ export const Results = () => {
   <div class="page">
     <div class="topbar">
       <div>
-        <div class="brand"><span class="brand-dot"></span> AgroPredicta • Precision Agriculture</div>
+        <div class="brand"><span class="brand-dot"></span> AgroSeason • Smart Crop Advisory</div>
         <h1 class="title">Crop Recommendation Report</h1>
       </div>
       <div class="meta">
@@ -1015,18 +1255,18 @@ export const Results = () => {
 
       <div class="grid-2">
         <div class="panel">
-          <h2>Soil Test Analysis</h2>
+          <h2>Soil Health Scorecard</h2>
           <table>
-            <tr><th>Parameter</th><th>Measured</th><th>Optimal Range</th></tr>
-            <tr><td>Nitrogen (N)</td><td>${soilTestResults.nitrogen} kg/ha</td><td><span class="opt-pill">${soilReqs.nitrogen || "—"}</span></td></tr>
-            <tr><td>Phosphorus (P)</td><td>${soilTestResults.phosphorus} kg/ha</td><td><span class="opt-pill">${soilReqs.phosphorus || "—"}</span></td></tr>
-            <tr><td>Potassium (K)</td><td>${soilTestResults.potassium} kg/ha</td><td><span class="opt-pill">${soilReqs.potassium || "—"}</span></td></tr>
-            <tr><td>Soil pH</td><td>${soilTestResults.ph}</td><td><span class="opt-pill">${soilReqs.ph || "—"}</span></td></tr>
+            <tr><th>Parameter</th><th>Measured</th><th>Ideal Range</th><th>Status</th></tr>
+            <tr><td>Nitrogen (N)</td><td>${soilTestResults.nitrogen} kg/ha</td><td>${soilReqs.nitrogen || "—"}</td><td>${getStatusBadge(soilTestResults.nitrogen, parseRange(soilReqs.nitrogen), " kg/ha")}</td></tr>
+            <tr><td>Phosphorus (P)</td><td>${soilTestResults.phosphorus} kg/ha</td><td>${soilReqs.phosphorus || "—"}</td><td>${getStatusBadge(soilTestResults.phosphorus, parseRange(soilReqs.phosphorus), " kg/ha")}</td></tr>
+            <tr><td>Potassium (K)</td><td>${soilTestResults.potassium} kg/ha</td><td>${soilReqs.potassium || "—"}</td><td>${getStatusBadge(soilTestResults.potassium, parseRange(soilReqs.potassium), " kg/ha")}</td></tr>
+            <tr><td>Soil pH</td><td>${soilTestResults.ph}</td><td>${soilReqs.ph || "—"}</td><td>${getStatusBadge(soilTestResults.ph, parseRange(soilReqs.ph), "")}</td></tr>
           </table>
         </div>
 
         <div class="panel">
-          <h2>Optimal Growing Conditions</h2>
+          <h2>Ideal Growing Conditions</h2>
           <table>
             <tr><th>Condition</th><th>Requirement</th></tr>
             <tr><td>Temperature</td><td>${growingConds.Temperature || "—"}</td></tr>
@@ -1034,6 +1274,22 @@ export const Results = () => {
             <tr><td>Growth Period</td><td>${growingConds["Growth Period"] || "—"}</td></tr>
             <tr><td>Optimal pH</td><td>${growingConds["Optimal pH"] || "—"}</td></tr>
           </table>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:24px;">
+        <h2>Factor-by-Factor Match (7 Model Inputs)</h2>
+        <div class="alt-list">
+          ${reportFactors
+            .map(
+              (f) => `
+          <div class="alt-row" style="grid-template-columns: 140px 1fr 56px;">
+            <span class="alt-name" style="text-transform:none;">${f.name}</span>
+            <div class="bar-bg"><div class="bar-fill" style="width:${f.score}%"></div></div>
+            <span class="alt-pct">${f.score}%</span>
+          </div>`
+            )
+            .join("")}
         </div>
       </div>
 
@@ -1055,11 +1311,11 @@ export const Results = () => {
         </div>
       </div>` : ""}
 
-      ${timeline.length > 0 ? `
+      ${reportTimeline.length > 0 ? `
       <div class="panel" style="margin-bottom:24px;">
-        <h2>Cultivation Timeline</h2>
+        <h2>Sowing-to-Harvest Timeline</h2>
         <div class="timeline">
-          ${timeline
+          ${reportTimeline
             .map(
               (t, idx) => `
           <div class="stage">
@@ -1073,11 +1329,11 @@ export const Results = () => {
         </div>
       </div>` : ""}
 
-      ${growingRecommendations.length > 0 ? `
+      ${reportRecs.length > 0 ? `
       <div class="panel">
-        <h2>Actionable Recommendations</h2>
+        <h2>Growing Recommendations</h2>
         <ul class="rec-list">
-          ${growingRecommendations
+          ${reportRecs
             .map(
               (r) => `<li class="rec-item"><span class="rec-check">✓</span><span>${r}</span></li>`
             )
@@ -1087,7 +1343,7 @@ export const Results = () => {
     </div>
 
     <div class="footer">
-      <span>AgroPredicta — Crop Prediction System</span>
+      <span>AgroSeason — Intelligent Crop Recommendation</span>
       <span>Machine Learning Soil &amp; Climate Advisory Report</span>
     </div>
   </div>
@@ -1277,13 +1533,13 @@ export const Results = () => {
   const WeatherForecastSection = () => {
     if (isWeatherLoading) {
       return (
-        <Card className="bg-white dark:bg-[#1a1a1a] p-6 rounded-xl">
+        <Card className="bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-6 rounded-3xl shadow-sm">
           <div className="flex justify-between items-center mb-4">
             <div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white">
+              <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-white">
                 Weather Forecast
               </h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                 Loading weather data...
               </p>
             </div>
@@ -1293,7 +1549,7 @@ export const Results = () => {
             transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
             className="flex justify-center items-center py-8"
           >
-            <div className="h-8 w-8 border-2 border-green-500 border-t-transparent rounded-full" />
+            <div className="h-8 w-8 border-2 border-amber-600 dark:border-amber-400 border-t-transparent rounded-full" />
           </motion.div>
         </Card>
       );
@@ -1301,7 +1557,7 @@ export const Results = () => {
 
     return (
       <motion.div variants={fadeInUp} initial="initial" animate="animate">
-        <Card className="bg-white dark:bg-[#1a1a1a] p-6 rounded-xl">
+        <Card className="bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-6 rounded-3xl shadow-sm">
           <div className="flex justify-between items-center mb-8">
             <div>
               <h3 className="text-2xl font-semibold text-gray-900 dark:text-white">
@@ -1335,11 +1591,12 @@ export const Results = () => {
                 </span>
               </div>
             </div>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
               onClick={handleUseMyLocation}
-              className="bg-green-500 hover:bg-green-600 text-white text-sm px-6 py-2.5 rounded-full flex items-center gap-2 transition-colors duration-200 cursor-pointer shadow-sm hover:shadow-md"
+              className="rounded-full px-5 gap-2"
             >
               <svg
                 className="h-4 w-4"
@@ -1355,7 +1612,7 @@ export const Results = () => {
                 />
               </svg>
               Use My Location
-            </motion.button>
+            </Button>
           </div>
 
           <AnimatePresence mode="wait">
@@ -1413,15 +1670,50 @@ export const Results = () => {
             </motion.div>
           </AnimatePresence>
 
-          <motion.div
-            className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800"
-            variants={fadeInUp}
-          >
-            {/* <p className="text-xs text-gray-500 dark:text-gray-400">
-              Weather data is updated every 3 hours. Use the "Use My Location"
-              button for local weather.
-            </p> */}
-          </motion.div>
+          {weatherForecast.length > 0 && (() => {
+            const avgTemp = Math.round(
+              weatherForecast.reduce((sum, d) => sum + (Number(d.temp) || 0), 0) /
+                weatherForecast.length
+            );
+            const avgHumidity = Math.round(
+              weatherForecast.reduce(
+                (sum, d) => sum + (Number(d.humidity) || 0),
+                0
+              ) / weatherForecast.length
+            );
+            const hasRain = weatherForecast.some((d) =>
+              /rain|drizzle|thunder/i.test(d.condition || "")
+            );
+            const cropKey = recommendedCrop.name
+              .toLowerCase()
+              .replace(/\s+/g, "");
+            const idealTempStr =
+              (cropData as Record<string, any>)[cropKey]?.growingConditions
+                ?.Temperature || "";
+            const tempNums = idealTempStr.match(/[\d.]+/g)?.map(Number) || [];
+            let readinessNote = `Upcoming ${avgTemp}°C average temperature and ${avgHumidity}% humidity align well for field preparation.`;
+            if (tempNums.length >= 2) {
+              if (avgTemp < tempNums[0]) {
+                readinessNote = `Forecast (${avgTemp}°C) is cooler than ${recommendedCrop.name}'s ideal ${idealTempStr} — consider delayed sowing or mulching.`;
+              } else if (avgTemp > tempNums[1]) {
+                readinessNote = `Forecast (${avgTemp}°C) runs warmer than ${recommendedCrop.name}'s ideal ${idealTempStr} — schedule morning irrigation.`;
+              } else if (hasRain) {
+                readinessNote = `Temperatures (${avgTemp}°C) sit inside ${recommendedCrop.name}'s ideal ${idealTempStr} with rain expected — ensure proper field drainage.`;
+              } else {
+                readinessNote = `Forecast (${avgTemp}°C, ${avgHumidity}% humidity) sits inside ${recommendedCrop.name}'s ideal ${idealTempStr} — favorable for sowing.`;
+              }
+            }
+            return (
+              <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10">
+                <div className="rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 p-3.5 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
+                  <span className="font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400 mr-1.5">
+                    Field Readiness:
+                  </span>
+                  {readinessNote}
+                </div>
+              </div>
+            );
+          })()}
         </Card>
       </motion.div>
     );
@@ -1436,19 +1728,19 @@ export const Results = () => {
     >
       {statusNotice && (
         <div
-          className={`mb-4 rounded-lg px-4 py-3 text-sm font-medium flex items-center justify-between border ${
+          className={`mb-6 rounded-2xl px-4 py-3.5 text-sm font-medium flex items-center justify-between border ${
             statusNotice.type === "success"
-              ? "bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
+              ? "bg-amber-50 dark:bg-amber-500/10 text-amber-900 dark:text-amber-300 border-amber-200 dark:border-amber-500/25"
               : statusNotice.type === "error"
               ? "bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800"
-              : "bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+              : "bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border-sky-200 dark:border-sky-800"
           }`}
         >
           <span>{statusNotice.message}</span>
           <button
             type="button"
             onClick={() => setStatusNotice(null)}
-            className="ml-4 opacity-70 hover:opacity-100"
+            className="ml-4 opacity-70 hover:opacity-100 cursor-pointer"
           >
             ✕
           </button>
@@ -1456,26 +1748,35 @@ export const Results = () => {
       )}
       <motion.div
         variants={fadeInUp}
-        className="flex justify-between items-center mb-8"
+        className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-8 pb-6 border-b border-zinc-200 dark:border-white/10"
       >
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Prediction Results</h1>
-          <p className="text-gray-500 dark:text-gray-400">
-            Based on your soil and environmental parameters
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-[0.16em] bg-amber-100/80 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />
+            Crop Advisory
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+            Prediction Results
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+            Top crop recommendations ranked for your soil nutrients and local weather
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" onClick={handleDownload}>
+          <Button
+            variant="outline"
+            onClick={handleDownload}
+            className="rounded-full px-5"
+          >
             Download Report
           </Button>
-          <motion.button
-            whileHover={{ scale: 1.05, x: -5 }}
-            whileTap={{ scale: 0.95 }}
+          <Button
+            variant="ghost"
             onClick={handleBack}
-            className="flex items-center text-green-500 hover:text-green-600 transition-colors cursor-pointer"
+            className="rounded-full px-5 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10"
           >
             <svg
-              className="h-5 w-5 mr-1"
+              className="h-4 w-4 mr-1.5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -1487,27 +1788,26 @@ export const Results = () => {
                 d="M10 19l-7-7m0 0l7-7m-7 7h18"
               />
             </svg>
-            Back to Parameters
-          </motion.button>
+            Edit Parameters
+          </Button>
         </div>
       </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <motion.div variants={fadeInUp} className="lg:col-span-2">
           {/* Main Recommendation Card */}
-          <motion.div
-            variants={cardHover}
-            whileHover="hover"
-            className="relative overflow-hidden mb-6 bg-white dark:bg-[#1a1a1a] border border-gray-200 dark:border-gray-800 rounded-lg shadow-sm hover:shadow-lg transition-all duration-300"
-          >
-            <img
-              src={recommendedCrop.image}
-              alt={recommendedCrop.name}
-              className="w-full h-107 object-cover"
-            />
-            <div className="absolute top-4 left-4 bg-green-500/20 backdrop-blur-sm rounded-md px-3 py-1 flex items-center">
+          <div className="group relative overflow-hidden mb-6 bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 rounded-3xl shadow-xl shadow-zinc-950/5 dark:shadow-black/50 transition-all duration-500 hover:shadow-2xl">
+            <div className="relative overflow-hidden">
+              <img
+                src={recommendedCrop.image}
+                alt={recommendedCrop.name}
+                className="w-full h-107 object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15" />
+            </div>
+            <div className="absolute top-4 left-4 bg-zinc-950/75 text-amber-300 border border-amber-400/30 backdrop-blur-md rounded-full px-3.5 py-1.5 flex items-center text-xs font-semibold uppercase tracking-wider">
               <svg
-                className="h-5 w-5 text-green-500 mr-1"
+                className="h-4 w-4 text-amber-400 mr-1.5"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -1519,65 +1819,63 @@ export const Results = () => {
                   d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"
                 />
               </svg>
-              <span className="font-medium text-green-500">
-                Top Recommendation
-              </span>
+              Top Recommendation
             </div>
-            <div className="absolute top-4 right-4 bg-black/60 text-white rounded-full w-16 h-16 flex items-center justify-center font-bold text-xl">
+            <div className="absolute top-4 right-4 bg-zinc-950/80 text-amber-400 border border-amber-400/30 backdrop-blur-md rounded-full w-16 h-16 flex items-center justify-center font-mono-metric font-bold text-lg shadow-lg">
               {recommendedCrop.match}%
             </div>
-            <div className="p-6">
-              <h2 className="text-3xl font-bold mb-6 text-gray-900 dark:text-white">
+            <div className="p-6 sm:p-8">
+              <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight mb-6 text-zinc-900 dark:text-white">
                 {recommendedCrop.name}
               </h2>
 
-              <div className="bg-white/5 dark:bg-[#222] backdrop-blur-sm border border-gray-200/10 dark:border-gray-700/50 rounded-lg p-6 mb-6">
+              <div className="bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-white/10 rounded-2xl p-6 mb-8">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h4 className="text-lg font-semibold text-gray-800 dark:text-gray-200">
+                    <h4 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
                       Overall Match
                     </h4>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">
-                      Based on soil conditions, climate, and environmental
-                      factors
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                      Combined score based on your soil nutrients and weather
+                      conditions
                     </p>
                   </div>
-                  <div className="text-4xl font-bold text-green-500">
+                  <div className="font-mono-metric text-4xl font-extrabold text-amber-700 dark:text-amber-400">
                     {recommendedCrop.match}%
                   </div>
                 </div>
-                <div className="relative h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                <div className="relative h-3 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
                   <div
-                    className="absolute top-0 left-0 h-full bg-green-500 rounded-full transition-all duration-500"
+                    className="absolute top-0 left-0 h-full bg-gradient-to-r from-amber-600 to-amber-500 dark:from-amber-500 dark:to-amber-400 rounded-full transition-all duration-500"
                     style={{ width: `${recommendedCrop.match}%` }}
                   ></div>
                 </div>
               </div>
 
-              <h3 className="text-lg font-semibold mb-4 text-gray-900 dark:text-white">
-                Optimal Growth Conditions
+              <h3 className="font-display text-lg font-bold mb-4 text-zinc-900 dark:text-white">
+                Ideal Growing Conditions
               </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                 {growthConditions.map((condition, index) => (
                   <div
                     key={index}
-                    className="bg-white/5 dark:bg-[#222] backdrop-blur-sm border border-gray-200/10 dark:border-gray-700/50 rounded-lg p-4 text-center group hover:bg-gray-50/50 dark:hover:bg-gray-800/50 transition-all duration-200"
+                    className="bg-zinc-50 dark:bg-[#18181D] border border-zinc-200/80 dark:border-white/10 rounded-2xl p-4 text-center group/item hover:border-amber-500/35 transition-all duration-200"
                   >
                     <div className="flex justify-center mb-3">
-                      <div className="p-2 rounded-full bg-green-500/10 group-hover:bg-green-500/20 transition-colors duration-200">
+                      <div className="p-2.5 rounded-xl bg-amber-100/80 dark:bg-amber-500/15 group-hover/item:bg-amber-200/70 dark:group-hover/item:bg-amber-500/25 transition-colors duration-200">
                         <motion.div
                           whileHover={{ rotate: 360 }}
                           transition={{ duration: 0.5 }}
-                          className="text-green-500"
+                          className="text-amber-700 dark:text-amber-400"
                         >
                           {condition.icon}
                         </motion.div>
                       </div>
                     </div>
-                    <div className="text-sm text-gray-500 dark:text-gray-400 mb-1">
+                    <div className="text-xs font-medium uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1">
                       {condition.name}
                     </div>
-                    <div className="text-base font-semibold text-gray-800 dark:text-gray-200 group-hover:text-gray-900 dark:group-hover:text-white transition-colors duration-200">
+                    <div className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                       {condition.value}
                     </div>
                   </div>
@@ -1589,37 +1887,271 @@ export const Results = () => {
                 soilData={soilTestResults}
                 cropData={cropData}
               />
+
+              {/* Soil Health Scorecard & Factor Breakdown */}
+              {(() => {
+                const cropKey = recommendedCrop.name
+                  .toLowerCase()
+                  .replace(/\s+/g, "");
+                const info = (cropData as Record<string, any>)[cropKey] || {};
+                const reqs = info.soilRequirements || {};
+                const conds = info.growingConditions || {};
+
+                const parseRange = (str?: string): [number, number] | null => {
+                  if (!str) return null;
+                  const nums = str.match(/[\d.]+/g)?.map(Number);
+                  if (!nums || nums.length < 2) return null;
+                  return [nums[0], nums[1]];
+                };
+
+                const computeScore = (
+                  actual: number,
+                  range: [number, number] | null
+                ) => {
+                  if (!range) return 85;
+                  const [min, max] = range;
+                  if (actual >= min && actual <= max) return 98;
+                  const span = Math.max(1, max - min);
+                  const dist = actual < min ? min - actual : actual - max;
+                  return Math.max(35, Math.round(95 - (dist / span) * 45));
+                };
+
+                const scorecardRows = [
+                  {
+                    label: "Nitrogen (N)",
+                    actual: soilTestResults.nitrogen,
+                    unit: "kg/ha",
+                    ideal: reqs.nitrogen || "—",
+                    range: parseRange(reqs.nitrogen),
+                  },
+                  {
+                    label: "Phosphorus (P)",
+                    actual: soilTestResults.phosphorus,
+                    unit: "kg/ha",
+                    ideal: reqs.phosphorus || "—",
+                    range: parseRange(reqs.phosphorus),
+                  },
+                  {
+                    label: "Potassium (K)",
+                    actual: soilTestResults.potassium,
+                    unit: "kg/ha",
+                    ideal: reqs.potassium || "—",
+                    range: parseRange(reqs.potassium),
+                  },
+                  {
+                    label: "Soil pH",
+                    actual: soilTestResults.ph,
+                    unit: "",
+                    ideal: reqs.ph || "—",
+                    range: parseRange(reqs.ph),
+                  },
+                ];
+
+                const factorBars = [
+                  ...scorecardRows.map((r) => ({
+                    name: r.label,
+                    score: computeScore(r.actual, r.range),
+                  })),
+                  {
+                    name: "Temperature",
+                    score: computeScore(
+                      climateInputs.temperature,
+                      parseRange(conds.Temperature)
+                    ),
+                  },
+                  {
+                    name: "Rainfall",
+                    score: computeScore(
+                      climateInputs.rainfall * 10,
+                      parseRange(conds.Rainfall)
+                    ),
+                  },
+                  {
+                    name: "Humidity",
+                    score: computeScore(climateInputs.humidity, [45, 85]),
+                  },
+                ];
+
+                return (
+                  <div className="mt-8 space-y-8">
+                    {/* Soil Health Scorecard */}
+                    <div>
+                      <h3 className="font-display text-lg font-bold mb-3 text-zinc-900 dark:text-white">
+                        Soil Health Scorecard
+                      </h3>
+                      <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#18181D]">
+                        <table className="w-full text-left text-sm">
+                          <thead>
+                            <tr className="border-b border-zinc-200 dark:border-white/10 text-[11px] uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                              <th className="py-3 px-4 font-semibold">Nutrient / pH</th>
+                              <th className="py-3 px-4 font-semibold">Your Input</th>
+                              <th className="py-3 px-4 font-semibold">Ideal Range</th>
+                              <th className="py-3 px-4 font-semibold text-right">Status</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-zinc-200/70 dark:divide-white/10">
+                            {scorecardRows.map((row) => {
+                              let statusLabel = "Optimal";
+                              let statusClass =
+                                "bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300";
+                              let gapText = "";
+                              if (row.range) {
+                                const [min, max] = row.range;
+                                if (row.actual < min) {
+                                  statusLabel = "Low";
+                                  statusClass =
+                                    "bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300";
+                                  gapText = `+${Number((min - row.actual).toFixed(1))}${row.unit ? ` ${row.unit}` : ""}`;
+                                } else if (row.actual > max) {
+                                  statusLabel = "High";
+                                  statusClass =
+                                    "bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-300";
+                                  gapText = `-${Number((row.actual - max).toFixed(1))}${row.unit ? ` ${row.unit}` : ""}`;
+                                }
+                              }
+                              return (
+                                <tr key={row.label}>
+                                  <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">
+                                    {row.label}
+                                  </td>
+                                  <td className="py-3 px-4 font-mono-metric font-semibold text-zinc-800 dark:text-zinc-200">
+                                    {row.actual}
+                                    {row.unit ? ` ${row.unit}` : ""}
+                                  </td>
+                                  <td className="py-3 px-4 font-mono-metric text-zinc-600 dark:text-zinc-400">
+                                    {row.ideal}
+                                  </td>
+                                  <td className="py-3 px-4 text-right">
+                                    <span
+                                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${statusClass}`}
+                                    >
+                                      {statusLabel}
+                                      {gapText && (
+                                        <span className="font-mono-metric opacity-80">
+                                          ({gapText})
+                                        </span>
+                                      )}
+                                    </span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Why This Crop? Factor Breakdown */}
+                    <div>
+                      <h3 className="font-display text-lg font-bold mb-3 text-zinc-900 dark:text-white">
+                        Factor-by-Factor Match
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#18181D] p-4">
+                        {factorBars.map((f) => (
+                          <div key={f.name} className="space-y-1.5">
+                            <div className="flex justify-between text-xs font-medium">
+                              <span className="text-zinc-700 dark:text-zinc-300">
+                                {f.name}
+                              </span>
+                              <span className="font-mono-metric font-bold text-amber-700 dark:text-amber-400">
+                                {f.score}%
+                              </span>
+                            </div>
+                            <div className="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-500 dark:from-amber-500 dark:to-amber-400"
+                                style={{ width: `${f.score}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Cultivation Timeline */}
+              {timeline && timeline.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="font-display text-lg font-bold mb-3 text-zinc-900 dark:text-white">
+                    Sowing-to-Harvest Timeline
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {timeline.map((step, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-[#18181D] p-4 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-mono-metric text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                            Stage {String(idx + 1).padStart(2, "0")}
+                          </span>
+                          <span className="font-mono-metric text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300">
+                            {step.duration}
+                          </span>
+                        </div>
+                        <div className="font-display font-bold text-sm text-zinc-900 dark:text-white">
+                          {step.stage}
+                        </div>
+                        <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed">
+                          {step.description}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-          </motion.div>
+          </div>
         </motion.div>
 
         <motion.div variants={fadeInUp}>
           {/* Top Crop Matches Card */}
-          <motion.div variants={cardHover} whileHover="hover" className="mb-6">
+          <div className="mb-6 rounded-3xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-6 shadow-sm">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-semibold">Top 3 Crop Matches</h3>
+              <h3 className="font-display text-xl font-bold text-zinc-900 dark:text-white">
+                Top 3 Crop Matches
+              </h3>
             </div>
 
             {/* Main crop comparison section */}
-            <div className="space-y-6">
+            <div className="space-y-4">
               {[
-                recommendedCrop,
+                { ...recommendedCrop, source: "Top ML Match" },
                 ...alternativeCrops
                   .filter((crop) => crop.name !== recommendedCrop.name)
                   .sort((a, b) => b.match - a.match)
                   .slice(0, 2),
               ].map((crop, index) => {
                 const isRecommended = crop.name === recommendedCrop.name;
-                const cropColor =
-                  index === 0 ? "green" : index === 1 ? "blue" : "amber";
+                const cropKey = crop.name.toLowerCase().replace(/\s+/g, "");
+                const info = (cropData as Record<string, any>)[cropKey] || {};
+                const conds = info.growingConditions || {};
+                const soilReqs = info.soilRequirements || {};
+                const isExpanded = selectedCrop
+                  ? selectedCrop === crop.name
+                  : isRecommended;
+                const barClass =
+                  index === 0
+                    ? "bg-amber-600 dark:bg-amber-400"
+                    : index === 1
+                    ? "bg-sky-600 dark:bg-sky-400"
+                    : "bg-violet-600 dark:bg-violet-400";
+                const scoreTextClass =
+                  index === 0
+                    ? "text-amber-700 dark:text-amber-400"
+                    : index === 1
+                    ? "text-sky-600 dark:text-sky-400"
+                    : "text-violet-600 dark:text-violet-400";
 
                 return (
                   <div
                     key={crop.name}
-                    className={`p-4 rounded-lg border ${
+                    className={`p-4 rounded-2xl border ${
                       isRecommended
-                        ? "border-green-500 dark:border-green-500/50 bg-green-50/30 dark:bg-green-900/10"
-                        : "border-gray-200 dark:border-gray-700 hover:bg-gray-50/50 dark:hover:bg-gray-800/50"
+                        ? "border-amber-500/50 bg-amber-50/50 dark:bg-amber-500/10"
+                        : "border-zinc-200 dark:border-white/10 hover:bg-zinc-50 dark:hover:bg-[#18181D]"
                     } transition-colors cursor-pointer`}
                     onClick={() =>
                       setSelectedCrop(
@@ -1627,33 +2159,11 @@ export const Results = () => {
                       )
                     }
                   >
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center">
-                        {isRecommended && (
-                          <span className="inline-flex items-center mr-2 px-2 py-0.5 rounded text-xs font-medium bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-300">
-                            <svg
-                              className="h-3 w-3 mr-1"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            Top Pick
-                          </span>
-                        )}
-                        <div className="h-8 w-8 rounded-full overflow-hidden border border-gray-200 dark:border-gray-700 mr-2 flex-shrink-0">
+                    <div className="flex items-center justify-between mb-2.5 gap-2">
+                      <div className="flex items-center min-w-0">
+                        <div className="h-9 w-9 rounded-full overflow-hidden border border-zinc-200 dark:border-white/15 mr-2.5 flex-shrink-0">
                           <img
-                            src={
-                              cropData[
-                                crop.name
-                                  .toLowerCase()
-                                  .replace(/\s+/g, "") as keyof typeof cropData
-                              ]?.image || cropData["wheat"].image
-                            }
+                            src={info?.image || cropData["wheat"].image}
                             alt={crop.name}
                             className="h-full w-full object-cover"
                             onError={(e) => {
@@ -1662,80 +2172,90 @@ export const Results = () => {
                             }}
                           />
                         </div>
-                        <span className="font-medium text-lg">{crop.name}</span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-base text-zinc-900 dark:text-white capitalize">
+                              {crop.name}
+                            </span>
+                            {isRecommended ? (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 dark:bg-amber-500/20 text-amber-900 dark:text-amber-300">
+                                Top Pick
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                                {crop.source || `#${index + 1} Match`}
+                              </span>
+                            )}
+                          </div>
+                        </div>
                       </div>
                       <div
-                        className={`text-xl font-bold ${
-                          crop.match >= 90
-                            ? "text-green-600 dark:text-green-400"
-                            : crop.match >= 80
-                            ? "text-blue-600 dark:text-blue-400"
-                            : "text-amber-600 dark:text-amber-400"
-                        }`}
+                        className={`font-mono-metric text-lg font-bold shrink-0 ${scoreTextClass}`}
                       >
                         {crop.match}%
                       </div>
                     </div>
 
                     {/* Overall match bar */}
-                    <div className="mb-4">
-                      <div className="flex justify-between text-xs text-gray-600 dark:text-gray-400 mb-1">
-                        <span>Overall Match</span>
-                        <span>{crop.match}%</span>
-                      </div>
-                      <div className="h-3 bg-gray-200 dark:bg-gray-700 rounded-full overflow-hidden">
+                    <div className="mb-3">
+                      <div className="h-2 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
                         <div
-                          className={`h-full rounded-full bg-${cropColor}-500 dark:bg-${cropColor}-400`}
+                          className={`h-full rounded-full ${barClass}`}
                           style={{ width: `${crop.match}%` }}
                         ></div>
                       </div>
                     </div>
 
-                    {/* Crop details - only show for top pick */}
-                    {isRecommended && (
-                      <div className="mt-4 space-y-3 border-t pt-4 border-gray-200 dark:border-gray-700">
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    {/* Short agronomic summary (expands fully when clicked) */}
+                    {info.description && (
+                      <p
+                        className={`text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed mb-3 ${
+                          isExpanded ? "" : "line-clamp-2"
+                        }`}
+                      >
+                        {info.description}
+                      </p>
+                    )}
+
+                    {/* Quick metric chips always visible */}
+                    <div className="flex flex-wrap gap-1.5 text-[11px] font-mono-metric">
+                      {conds.Temperature && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300">
+                          {conds.Temperature}
+                        </span>
+                      )}
+                      {conds.Rainfall && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300">
+                          {conds.Rainfall}
+                        </span>
+                      )}
+                      {conds["Optimal pH"] && (
+                        <span className="px-2 py-0.5 rounded-md bg-white/80 dark:bg-zinc-900/80 border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300">
+                          pH {conds["Optimal pH"]}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Expanded details on click (defaults to top pick) */}
+                    {isExpanded && (
+                      <div className="mt-3.5 space-y-3 border-t pt-3.5 border-zinc-200/80 dark:border-white/10">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-0.5">
+                            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                               Growth Period
                             </h4>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {(cropData as Record<string, any>)[
-                                crop.name.toLowerCase()
-                              ]?.growingConditions?.["Growth Period"] ||
-                                "N/A"}
+                            <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                              {conds["Growth Period"] || "N/A"}
                             </p>
                           </div>
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                              Rainfall
+                          <div className="space-y-0.5">
+                            <h4 className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                              Ideal N-P-K
                             </h4>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {(cropData as Record<string, any>)[
-                                crop.name.toLowerCase()
-                              ]?.growingConditions?.Rainfall || "N/A"}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                              Temperature
-                            </h4>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {(cropData as Record<string, any>)[
-                                crop.name.toLowerCase()
-                              ]?.growingConditions?.Temperature || "N/A"}
-                            </p>
-                          </div>
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                              Optimal pH
-                            </h4>
-                            <p className="text-sm text-gray-600 dark:text-gray-400">
-                              {(cropData as Record<string, any>)[
-                                crop.name.toLowerCase()
-                              ]?.growingConditions?.["Optimal pH"] || "N/A"}
+                            <p className="font-mono-metric text-xs font-medium text-zinc-800 dark:text-zinc-200">
+                              {soilReqs.nitrogen
+                                ? `${soilReqs.nitrogen.replace(" kg/ha", "")} / ${soilReqs.phosphorus?.replace(" kg/ha", "") || "—"} / ${soilReqs.potassium?.replace(" kg/ha", "") || "—"}`
+                                : "N/A"}
                             </p>
                           </div>
                         </div>
@@ -1747,21 +2267,21 @@ export const Results = () => {
             </div>
 
             {/* Legend */}
-            <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-3 text-xs text-gray-600 dark:text-gray-400">
+            <div className="mt-6 pt-4 border-t border-zinc-200 dark:border-white/10 flex flex-wrap gap-3 text-xs text-zinc-600 dark:text-zinc-400">
               <div className="flex items-center">
-                <span className="h-3 w-3 rounded-full bg-green-500 dark:bg-green-400 mr-1"></span>
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-600 dark:bg-amber-400 mr-1.5"></span>
                 <span>Top Crop</span>
               </div>
               <div className="flex items-center">
-                <span className="h-3 w-3 rounded-full bg-blue-500 dark:bg-blue-400 mr-1"></span>
-                <span>Second most suitable crop</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-sky-600 dark:bg-sky-400 mr-1.5"></span>
+                <span>Second most suitable</span>
               </div>
               <div className="flex items-center">
-                <span className="h-3 w-3 rounded-full bg-amber-500 dark:bg-amber-400 mr-1"></span>
-                <span>Third most suitable crop</span>
+                <span className="h-2.5 w-2.5 rounded-full bg-violet-600 dark:bg-violet-400 mr-1.5"></span>
+                <span>Third most suitable</span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
           {/* Weather Forecast */}
           <WeatherForecastSection />

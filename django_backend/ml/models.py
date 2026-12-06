@@ -250,9 +250,9 @@ class CropModel:
                     crop = self.label_encoder.inverse_transform([i])[0]
                     crop_matches.append({"crop": crop, "confidence": float(prob)})
 
-            # Sort by confidence and get top matches
+            # Sort by confidence descending; prioritize non-zero probabilities over alphabetical zero ties
             crop_matches.sort(key=lambda x: x["confidence"], reverse=True)
-            crop_matches = crop_matches[:5]  # Keep only top 5 alternatives
+            crop_matches = crop_matches[:10]
 
             return {
                 "top_crop": {"crop": top_crop, "confidence": float(confidence)},

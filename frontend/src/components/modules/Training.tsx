@@ -118,31 +118,31 @@ const TrainingMetricsCard = ({ title, value, description }: TrainingMetricsCardP
     if (value === null || value === undefined || value === '') {
       return '0.00';
     }
-    
+
     const numericValue = typeof value === 'string' ? parseFloat(value) : value;
-    
+
     if (Number.isNaN(numericValue)) {
       return '0.00';
     }
-    
+
     if (title.toLowerCase() === 'accuracy') {
       // Convert decimal to percentage (e.g., 0.9788 to 97.88%)
       return `${(numericValue * 100).toFixed(2)}%`;
     }
-    
+
     // Display other metrics as decimals with 2 places (e.g., 0.97)
     return numericValue.toFixed(2);
   };
 
   return (
-    <div className="bg-white/5 dark:bg-[#2f2e2a] backdrop-blur-sm rounded-lg p-6 hover:bg-white/10 transition-colors duration-200">
-      <h3 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mb-2">
+    <div className="bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-white/10 rounded-2xl p-6 hover:border-amber-500/35 transition-all duration-200">
+      <h3 className="font-display text-base font-bold text-zinc-800 dark:text-zinc-200 mb-2">
         {title}
       </h3>
-      <div className="text-3xl font-bold mb-2 text-green-500">
+      <div className="font-mono-metric text-3xl font-extrabold mb-2 text-amber-700 dark:text-amber-400">
         {displayValue()}
       </div>
-      <p className="text-sm text-gray-500 dark:text-gray-400">
+      <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
         {description}
       </p>
     </div>
@@ -349,7 +349,7 @@ export const Training = () => {
     console.log(
       `Starting model training with algorithm: ${selectedAlgorithm} and dataset ID: ${datasetId}`
     );
-    
+
     try {
       trainModel(selectedAlgorithm, datasetId);
     } catch (err) {
@@ -371,28 +371,82 @@ export const Training = () => {
       variants={staggerContainer}
       className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
     >
-      <motion.div variants={fadeInUp} className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Train Your Model</h1>
-        <p className="text-gray-500 dark:text-gray-400">
-          Create and customize machine learning models for accurate crop
-          predictions
-        </p>
+      {/* 1. Studio Header + Live 3-Stage Pipeline Stepper */}
+      <motion.div
+        variants={fadeInUp}
+        className="mb-8 pb-6 border-b border-zinc-200 dark:border-white/10 flex flex-col lg:flex-row lg:items-end justify-between gap-6"
+      >
+        <div className="space-y-2.5 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-[0.16em] bg-amber-100/80 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-500/25">
+            <span className="h-1.5 w-1.5 rounded-full bg-amber-600 dark:bg-amber-400" />
+            Training Lab
+          </div>
+          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-white">
+            Train &amp; Compare{" "}
+            <span className="text-amber-700 dark:text-amber-400 italic font-bold">
+              Custom Models
+            </span>
+          </h1>
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
+            Upload a regional soil and climate CSV dataset, choose an algorithm,
+            and review its accuracy and key predictors.
+          </p>
+        </div>
+
+        {/* 3-Stage Pipeline Stepper */}
+        <div className="flex items-center gap-2 self-start lg:self-end bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 rounded-full p-1.5 shadow-sm">
+          {[
+            { num: "01", label: "Dataset", done: Boolean(selectedFile && datasetId) },
+            { num: "02", label: "Algorithm", done: Boolean(selectedAlgorithm) },
+            { num: "03", label: "Results", done: Boolean(typedResult) },
+          ].map((step, idx) => (
+            <div key={step.num} className="flex items-center gap-2">
+              <div
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${step.done
+                    ? "bg-amber-700 text-white dark:bg-amber-500 dark:text-zinc-950"
+                    : "text-zinc-500 dark:text-zinc-400"
+                  }`}
+              >
+                <span className="font-mono-metric text-[11px]">{step.num}</span>
+                <span>{step.label}</span>
+              </div>
+              {idx < 2 && (
+                <span className="text-zinc-300 dark:text-zinc-700 text-xs">/</span>
+              )}
+            </div>
+          ))}
+        </div>
       </motion.div>
 
       <div className="space-y-8">
-        {/* Upload Dataset */}
-        <motion.div variants={fadeInUp}>
-          <Card>
-            <div className="p-6">
-              <h2 className="text-xl font-bold mb-4">Upload Dataset</h2>
+        {/* 2. Asymmetric Experiment Workbench */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Rail: Dataset Ingestion & Schema Readiness */}
+          <motion.div variants={fadeInUp} className="lg:col-span-5 space-y-5">
+            <div className="rounded-3xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-6 shadow-sm space-y-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <span className="font-mono-metric text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
+                    Step 01
+                  </span>
+                  <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-white">
+                    Dataset Upload
+                  </h2>
+                </div>
+                {previewData && previewData.length > 0 && (
+                  <span className="font-mono-metric text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-100/80 dark:bg-amber-500/15 text-amber-900 dark:text-amber-300">
+                    {previewData.length} rows
+                  </span>
+                )}
+              </div>
+
               <motion.div
                 whileHover={{ scale: 1.01 }}
                 whileTap={{ scale: 0.99 }}
-                className={`border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors duration-300 ${
-                  selectedFile
-                    ? "border-primary bg-primary/5"
-                    : "border-gray-300 dark:border-gray-700 hover:border-primary dark:hover:border-primary"
-                }`}
+                className={`border-2 border-dashed rounded-2xl p-7 text-center cursor-pointer transition-all duration-300 ${selectedFile
+                    ? "border-amber-500/60 bg-amber-50/40 dark:bg-amber-500/5"
+                    : "border-zinc-300 dark:border-white/15 hover:border-amber-500/60 dark:hover:border-amber-400/50 bg-zinc-50/50 dark:bg-[#18181D]/60"
+                  }`}
                 onClick={handleBrowseClick}
                 onDrop={handleDrop}
                 onDragOver={handleDragOver}
@@ -401,18 +455,14 @@ export const Training = () => {
                   {selectedFile ? (
                     <motion.div
                       key="file-selected"
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
+                      exit={{ opacity: 0, y: -14 }}
                       className="flex flex-col items-center"
                     >
-                      <motion.div
-                        className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4"
-                        animate={{ rotate: 360 }}
-                        transition={{ duration: 0.5 }}
-                      >
+                      <div className="w-14 h-14 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mb-3">
                         <svg
-                          className="h-8 w-8 text-primary"
+                          className="h-7 w-7"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -424,62 +474,56 @@ export const Training = () => {
                             d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                           />
                         </svg>
-                      </motion.div>
-                      <p className="font-medium text-lg mb-1">
+                      </div>
+                      <p className="font-semibold text-base text-zinc-900 dark:text-white mb-1 break-all">
                         {selectedFile.name}
                       </p>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                      <p className="font-mono-metric text-xs text-zinc-500 dark:text-zinc-400">
                         {(selectedFile.size / 1024).toFixed(2)} KB •{" "}
-                        {selectedFile.type || "CSV file"}
+                        {selectedFile.type || "CSV"}
                       </p>
                       {uploading ? (
-                        <p className="mt-2 text-sm font-medium text-amber-600 dark:text-amber-400">
+                        <p className="mt-2.5 text-xs font-semibold text-amber-600 dark:text-amber-400">
                           Uploading dataset...
                         </p>
                       ) : datasetId ? (
-                        <p className="mt-2 text-sm font-medium text-green-600 dark:text-green-400">
-                          Uploaded successfully
+                        <p className="mt-2.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                          Ready for training
                         </p>
                       ) : null}
 
-                      <motion.div
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="mt-4 rounded-full px-5"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowPreviewModal(true);
+                        }}
                       >
-                        <Button
-                          variant="outline"
-                          className="mt-4"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setShowPreviewModal(true);
-                          }}
-                        >
-                          Preview Dataset
-                        </Button>
-                      </motion.div>
+                        Inspect CSV Table
+                      </Button>
                     </motion.div>
                   ) : (
                     <motion.div
                       key="upload-prompt"
-                      initial={{ opacity: 0, y: 20 }}
+                      initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -20 }}
+                      exit={{ opacity: 0, y: -14 }}
                       className="flex flex-col items-center"
                     >
                       <motion.div
-                        className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4"
-                        animate={{
-                          scale: [1, 1.1, 1],
-                          opacity: [1, 0.8, 1],
-                        }}
+                        className="w-14 h-14 bg-amber-100/80 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 rounded-2xl flex items-center justify-center mb-3"
+                        animate={{ scale: [1, 1.06, 1] }}
                         transition={{
-                          duration: 2,
+                          duration: 2.2,
                           repeat: Infinity,
                           ease: "easeInOut",
                         }}
                       >
                         <svg
-                          className="h-8 w-8 text-primary"
+                          className="h-7 w-7"
                           viewBox="0 0 24 24"
                           fill="none"
                           stroke="currentColor"
@@ -492,12 +536,12 @@ export const Training = () => {
                           />
                         </svg>
                       </motion.div>
-                      <p className="font-medium text-lg mb-1">
-                        Drag and drop your CSV file here or click to browse
+                      <p className="font-semibold text-base text-zinc-900 dark:text-white mb-1">
+                        Drop your CSV dataset here
                       </p>
-                      {/* <p className="text-sm text-gray-500 dark:text-gray-400">
-                        Supported formats: CSV, XLS, XLSX (Max size: 10MB)
-                      </p> */}
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                        or click to browse (.csv, .xls, .xlsx)
+                      </p>
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -509,94 +553,107 @@ export const Training = () => {
                 accept=".csv,.xls,.xlsx"
                 onChange={handleFileChange}
               />
-            </div>
-          </Card>
-        </motion.div>
 
-        {/* Select Algorithm */}
-        <motion.div variants={fadeInUp}>
-          <Card>
-            <div className="p-6">
-              <h2 className="text-xl font-bold mb-4">Select Algorithm</h2>
+              {/* Schema / Columns Inspector */}
+              <div className="rounded-2xl bg-zinc-50 dark:bg-[#18181D] border border-zinc-200/80 dark:border-white/10 p-4 space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                  <span>
+                    {previewData && previewData[0]
+                      ? "Detected Columns"
+                      : "Expected Columns"}
+                  </span>
+                  <span className="font-mono-metric text-[11px] text-zinc-400">
+                    {previewData && previewData[0]
+                      ? `${Object.keys(previewData[0]).length} cols`
+                      : "8 cols"}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {(previewData && previewData[0]
+                    ? Object.keys(previewData[0])
+                    : ["N", "P", "K", "temperature", "humidity", "ph", "rainfall", "label"]
+                  ).map((col) => (
+                    <span
+                      key={col}
+                      className="font-mono-metric text-[11px] px-2 py-0.5 rounded-md bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 text-zinc-700 dark:text-zinc-300"
+                    >
+                      {col}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Right Stage: Classifier Architecture & Launch Console */}
+          <motion.div variants={fadeInUp} className="lg:col-span-7 space-y-5">
+            <div className="rounded-3xl bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 p-6 shadow-sm space-y-5">
+              <div>
+                <span className="font-mono-metric text-[11px] font-bold uppercase tracking-widest text-amber-700 dark:text-amber-400">
+                  Step 02
+                </span>
+                <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-white">
+                  Choose Algorithm
+                </h2>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Random Forest */}
                 <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`p-4 border rounded-lg cursor-pointer transition-all duration-300 ${
-                    selectedAlgorithm === "randomForest"
-                      ? "border-primary bg-primary/5 shadow-lg"
-                      : "border-gray-200 dark:border-gray-700 hover:border-primary dark:hover:border-primary hover:shadow-md"
-                  }`}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`p-5 border rounded-2xl cursor-pointer transition-all duration-200 ${selectedAlgorithm === "randomForest"
+                      ? "border-amber-600 dark:border-amber-400 bg-amber-50/50 dark:bg-amber-500/10 shadow-md"
+                      : "border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-[#18181D]/60 hover:border-amber-500/40"
+                    }`}
                   onClick={() => handleAlgorithmSelect("randomForest")}
                 >
-                  <div className="flex items-center mb-3">
-                    <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center mr-3 ${
-                        selectedAlgorithm === "randomForest"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
-                      }`}
-                    >
-                      <svg
-                        className="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center ${selectedAlgorithm === "randomForest"
+                            ? "bg-amber-700 dark:bg-amber-500 text-white dark:text-zinc-950"
+                            : "bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                          }`}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M4 4v7a4 4 0 0 0 4 4h12"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M4 11v9"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M20 11v9"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M8 15v5"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M12 11v9"
-                        />
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M16 15v5"
-                        />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">Random Forest</h3>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Ensemble learning method
-                      </p>
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M4 4v7a4 4 0 0 0 4 4h12"
+                          />
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M4 11v9M20 11v9M8 15v5M12 11v9"
+                          />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="font-display font-bold text-zinc-900 dark:text-white">
+                          Random Forest
+                        </h3>
+                        <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                          Ensemble Trees
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                    An ensemble of decision trees that improves prediction
-                    accuracy and controls overfitting.
+                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
+                    Combines multiple decision trees to deliver steady accuracy
+                    and reduce overfitting on varied datasets.
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-2 text-zinc-700 dark:text-zinc-300">
                     <div className="flex items-start">
                       <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -607,12 +664,12 @@ export const Training = () => {
                         />
                       </svg>
                       <span className="text-xs">
-                        High accuracy for most of the datasets
+                        High accuracy across multi-crop datasets
                       </span>
                     </div>
                     <div className="flex items-start">
                       <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -623,12 +680,12 @@ export const Training = () => {
                         />
                       </svg>
                       <span className="text-xs">
-                        Handles data with missing values
+                        Resilient to noisy or missing values
                       </span>
                     </div>
                     <div className="flex items-start">
                       <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -639,7 +696,7 @@ export const Training = () => {
                         />
                       </svg>
                       <span className="text-xs">
-                        Ideal for complex crop-soil relationships
+                        Interpretable feature importance weights
                       </span>
                     </div>
                   </div>
@@ -647,52 +704,54 @@ export const Training = () => {
 
                 {/* XGBoost */}
                 <motion.div
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
-                  className={`p-4 border rounded-lg cursor-pointer transition-all duration-300 ${
-                    selectedAlgorithm === "xgboost"
-                      ? "border-primary bg-primary/5 shadow-lg"
-                      : "border-gray-200 dark:border-gray-700 hover:border-primary dark:hover:border-primary hover:shadow-md"
-                  }`}
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.99 }}
+                  className={`p-5 border rounded-2xl cursor-pointer transition-all duration-200 ${selectedAlgorithm === "xgboost"
+                      ? "border-amber-600 dark:border-amber-400 bg-amber-50/50 dark:bg-amber-500/10 shadow-md"
+                      : "border-zinc-200 dark:border-white/10 bg-zinc-50/50 dark:bg-[#18181D]/60 hover:border-amber-500/40"
+                    }`}
                   onClick={() => handleAlgorithmSelect("xgboost")}
                 >
-                  <div className="flex items-center mb-3">
-                    <div
-                      className={`w-10 h-10 rounded-full flex items-center justify-center mr-3 ${
-                        selectedAlgorithm === "xgboost"
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300"
-                      }`}
-                    >
-                      <svg
-                        className="h-5 w-5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className={`w-10 h-10 rounded-xl flex items-center justify-center ${selectedAlgorithm === "xgboost"
+                            ? "bg-amber-700 dark:bg-amber-500 text-white dark:text-zinc-950"
+                            : "bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300"
+                          }`}
                       >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth="2"
-                          d="M13 10V3L4 14h7v7l9-11h-7z"
-                        />
-                      </svg>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold">XGBoost</h3>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        Gradient boosting framework
-                      </p>
+                        <svg
+                          className="h-5 w-5"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                        >
+                          <path
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            strokeWidth="2"
+                            d="M13 10V3L4 14h7v7l9-11h-7z"
+                          />
+                        </svg>
+                      </div>
+                      <div>
+                        <h3 className="font-display font-bold text-zinc-900 dark:text-white">
+                          XGBoost
+                        </h3>
+                        <p className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
+                          Gradient Boosting
+                        </p>
+                      </div>
                     </div>
                   </div>
-                  <p className="text-sm text-gray-700 dark:text-gray-300 mb-4">
-                    A powerful algorithm that sequentially builds models to
-                    correct errors from previous iterations.
+                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 mb-4 leading-relaxed">
+                    Builds trees step by step, learning from earlier errors for
+                    high accuracy on structured crop data.
                   </p>
-                  <div className="space-y-2">
+                  <div className="space-y-2 text-zinc-700 dark:text-zinc-300">
                     <div className="flex items-start">
                       <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -703,26 +762,12 @@ export const Training = () => {
                         />
                       </svg>
                       <span className="text-xs">
-                        Superior performance on structured data
+                        Strong performance on tabular datasets
                       </span>
                     </div>
                     <div className="flex items-start">
                       <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
-                        viewBox="0 0 20 20"
-                        fill="currentColor"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                      <span className="text-xs">speed & efficiency</span>
-                    </div>
-                    <div className="flex items-start">
-                      <svg
-                        className="h-4 w-4 text-green-500 mr-2 mt-0.5"
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
                         viewBox="0 0 20 20"
                         fill="currentColor"
                       >
@@ -733,65 +778,102 @@ export const Training = () => {
                         />
                       </svg>
                       <span className="text-xs">
-                        Excellent for complex agricultural predictions
+                        Fast training and prediction speed
+                      </span>
+                    </div>
+                    <div className="flex items-start">
+                      <svg
+                        className="h-4 w-4 text-amber-600 dark:text-amber-400 mr-2 mt-0.5 shrink-0"
+                        viewBox="0 0 20 20"
+                        fill="currentColor"
+                      >
+                        <path
+                          fillRule="evenodd"
+                          d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                          clipRule="evenodd"
+                        />
+                      </svg>
+                      <span className="text-xs">
+                        Captures clear climate and soil patterns
                       </span>
                     </div>
                   </div>
                 </motion.div>
               </div>
             </div>
-          </Card>
-        </motion.div>
 
-        {trainingNotice && (
-          <div className="rounded-lg px-4 py-3 text-sm font-medium flex items-center justify-between bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-800">
-            <span>{trainingNotice}</span>
-            <button
-              type="button"
-              onClick={() => setTrainingNotice(null)}
-              className="ml-4 opacity-70 hover:opacity-100"
-            >
-              ✕
-            </button>
-          </div>
-        )}
+            {trainingNotice && (
+              <div className="rounded-2xl px-4 py-3 text-sm font-medium flex items-center justify-between bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-500/25">
+                <span>{trainingNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setTrainingNotice(null)}
+                  className="ml-4 opacity-70 hover:opacity-100 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
-        {/* Action Buttons */}
-        <motion.div variants={fadeInUp} className="flex justify-end space-x-4">
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setSelectedFile(null);
-                setDatasetId(null);
-                setPreviewData(null);
-                setSelectedAlgorithm(null);
-                setTrainingNotice(null);
-                clearResult();
-              }}
-              disabled={!selectedFile && !selectedAlgorithm}
-              className="transition-all duration-300"
-            >
-              Reset
-            </Button>
-          </motion.div>
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Button
-              onClick={handleTrainModel}
-              disabled={loading}
-              className="transition-all duration-300"
-            >
-              {loading ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                  Training...
+            {/* Experiment Launch Console */}
+            <div className="rounded-3xl bg-zinc-900 dark:bg-[#F5F2EB] text-white dark:text-zinc-900 border border-zinc-800 dark:border-zinc-200 p-6 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-5 overflow-hidden">
+              <div className="space-y-1 min-w-0 flex-1">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-400 dark:text-amber-700">
+                  Training Console
                 </div>
-              ) : (
-                "Train Model"
-              )}
-            </Button>
+                <div className="font-display text-base sm:text-lg font-bold flex items-center gap-1.5 min-w-0">
+                  <span
+                    className="truncate"
+                    title={selectedFile ? selectedFile.name : undefined}
+                  >
+                    {selectedFile ? selectedFile.name : "No dataset selected"}
+                  </span>
+                  <span className="shrink-0">•</span>
+                  <span className="shrink-0 text-amber-400 dark:text-amber-700">
+                    {selectedAlgorithm === "randomForest"
+                      ? "Random Forest"
+                      : selectedAlgorithm === "xgboost"
+                        ? "XGBoost"
+                        : "Pick Classifier"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedFile(null);
+                    setDatasetId(null);
+                    setPreviewData(null);
+                    setSelectedAlgorithm(null);
+                    setTrainingNotice(null);
+                    clearResult();
+                  }}
+                  disabled={!selectedFile && !selectedAlgorithm}
+                  className="rounded-full px-5 whitespace-nowrap border-white/25 bg-white/5 text-white hover:bg-white/15 dark:border-zinc-300 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-100"
+                >
+                  Reset
+                </Button>
+                <Button
+                  onClick={handleTrainModel}
+                  disabled={loading}
+                  size="lg"
+                  className="rounded-full px-6 whitespace-nowrap"
+                >
+                  {loading ? (
+                    <div className="flex items-center gap-2">
+                      <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
+                      Training...
+                    </div>
+                  ) : (
+                    "Train & Evaluate"
+                  )}
+                </Button>
+              </div>
+            </div>
           </motion.div>
-        </motion.div>
+        </div>
 
         {/* Training Progress */}
         <AnimatePresence>
@@ -828,7 +910,7 @@ export const Training = () => {
                     </span>
                     <p className="text-sm text-muted-foreground max-w-lg leading-relaxed">
                       Please wait while we process your dataset. This may take a
-                      few minutes depending on the size and complexity of your
+                      few seconds to minutes depending on the size and complexity of your
                       data. We're optimizing the model for your agricultural
                       predictions.
                     </p>
@@ -871,18 +953,25 @@ export const Training = () => {
             >
               <Card>
                 <div className="p-6">
-                  <div className="flex justify-between items-center mb-6">
+                  <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
                     <div>
-                      <h2 className="text-xl font-bold mb-1">Training Results</h2>
-                      <p className="text-sm text-gray-500">
-                        Algorithm: {typedResult.algorithm === 'random_forest' ? 'Random Forest' : 'XGBoost'}
+                      <h2 className="font-display text-xl font-bold text-zinc-900 dark:text-white mb-1">
+                        Training Results
+                      </h2>
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                        Algorithm:{" "}
+                        <span className="font-semibold text-amber-700 dark:text-amber-400">
+                          {typedResult.algorithm === "random_forest"
+                            ? "Random Forest"
+                            : "XGBoost"}
+                        </span>
                       </p>
                     </div>
                     <Button
-                      onClick={() => navigate('/prediction')}
-                      className="bg-green-500 hover:bg-green-600 text-white"
+                      onClick={() => navigate("/prediction")}
+                      className="rounded-full px-6"
                     >
-                      Go to Prediction Page
+                      Go to Prediction Studio
                     </Button>
                   </div>
 
@@ -890,42 +979,46 @@ export const Training = () => {
                     <TrainingMetricsCard
                       title="Accuracy"
                       value={getMetricValue(typedResult, 'accuracy')}
-                      description="The percentage of correct predictions out of all predictions made by the model."
+                      description="Share of all test samples predicted with the right crop."
                     />
                     <TrainingMetricsCard
                       title="Precision"
                       value={getMetricValue(typedResult, 'precision')}
-                      description="The ratio of correctly predicted positive observations to the total predicted positives."
+                      description="How often the model's predicted crop was actually correct."
                     />
                     <TrainingMetricsCard
                       title="Recall"
                       value={getMetricValue(typedResult, 'recall')}
-                      description="The ratio of correctly predicted positive observations to all observations in the actual class."
+                      description="How reliably the model identified each crop in the dataset."
                     />
                     <TrainingMetricsCard
                       title="F1 Score"
                       value={getMetricValue(typedResult, 'f1_score')}
-                      description="The weighted average of Precision and Recall, providing a balance between the two metrics."
+                      description="Balanced score combining Precision and Recall."
                     />
                   </div>
 
                   {getFeatureImportance(typedResult).length > 0 && (
                     <div className="mt-8">
-                      <h3 className="text-lg font-semibold mb-4 text-gray-800 dark:text-gray-200">Feature Importance</h3>
-                      <div className="bg-gray-100 dark:bg-[#2f2e2a] p-4 rounded-lg">
+                      <h3 className="font-display text-lg font-bold mb-4 text-zinc-900 dark:text-white">
+                        Key Factors (Feature Importance)
+                      </h3>
+                      <div className="bg-zinc-50 dark:bg-[#18181D] border border-zinc-200 dark:border-white/10 p-5 rounded-2xl space-y-3">
                         {[...getFeatureImportance(typedResult)]
                           .sort((a, b) => b.importance - a.importance)
                           .map((feature, index) => (
-                            <div key={index} className="mb-2">
-                              <div className="flex justify-between text-sm mb-1">
-                                <span className="text-gray-600 dark:text-gray-400">{feature.feature}</span>
-                                <span className="text-green-600 dark:text-green-500">
-                                  {(feature.importance *  100).toFixed(2)}%
+                            <div key={index}>
+                              <div className="flex justify-between text-sm mb-1.5">
+                                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                                  {feature.feature}
+                                </span>
+                                <span className="font-mono-metric font-semibold text-amber-700 dark:text-amber-400">
+                                  {(feature.importance * 100).toFixed(2)}%
                                 </span>
                               </div>
-                              <div className="w-full bg-gray-200 dark:bg-[#55534c] rounded-full h-2">
+                              <div className="w-full bg-zinc-200 dark:bg-zinc-800 rounded-full h-2.5 overflow-hidden">
                                 <div
-                                  className="bg-green-600 dark:bg-green-500 h-2 rounded-full transition-all duration-500 ease-in-out"
+                                  className="bg-gradient-to-r from-amber-600 to-amber-500 dark:from-amber-500 dark:to-amber-400 h-full rounded-full transition-all duration-500 ease-in-out"
                                   style={{ width: `${feature.importance * 100}%` }}
                                 />
                               </div>
@@ -948,19 +1041,21 @@ export const Training = () => {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.94, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-white dark:bg-[#171310] rounded-lg w-[90%] max-h-[90vh] flex flex-col overflow-hidden"
+              exit={{ scale: 0.94, opacity: 0 }}
+              className="bg-white dark:bg-[#121215] border border-zinc-200 dark:border-white/10 rounded-3xl w-[92%] max-w-6xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
             >
-              <div className="shrink-0 flex justify-between items-center p-4 border-b dark:border-gray-700">
-                <h3 className="text-lg font-semibold">Dataset Preview</h3>
+              <div className="shrink-0 flex justify-between items-center p-5 border-b border-zinc-200 dark:border-white/10">
+                <h3 className="font-display text-lg font-bold text-zinc-900 dark:text-white">
+                  Dataset Preview
+                </h3>
                 <button
                   onClick={() => setShowPreviewModal(false)}
-                  className="rounded-full p-2 hover:bg-gray-100 dark:hover:bg-gray-700"
+                  className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-white/10 text-zinc-500 dark:text-zinc-400 cursor-pointer"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -1042,9 +1137,9 @@ export const Training = () => {
                       (showAllRows
                         ? filteredData
                         : filteredData.slice(
-                            (currentPage - 1) * rowsPerPage,
-                            currentPage * rowsPerPage
-                          )
+                          (currentPage - 1) * rowsPerPage,
+                          currentPage * rowsPerPage
+                        )
                       ).map((row, rowIdx) => (
                         <tr
                           key={rowIdx}
@@ -1078,14 +1173,13 @@ export const Training = () => {
                   {filteredData && previewData
                     ? showAllRows
                       ? `Showing all ${filteredData.length} matches (${previewData.length} total rows)`
-                      : `Showing ${
-                          filteredData.length === 0
-                            ? 0
-                            : (currentPage - 1) * rowsPerPage + 1
-                        }-${Math.min(
-                          currentPage * rowsPerPage,
-                          filteredData.length
-                        )} of ${filteredData.length} matches (${previewData.length} total rows)`
+                      : `Showing ${filteredData.length === 0
+                        ? 0
+                        : (currentPage - 1) * rowsPerPage + 1
+                      }-${Math.min(
+                        currentPage * rowsPerPage,
+                        filteredData.length
+                      )} of ${filteredData.length} matches (${previewData.length} total rows)`
                     : ""}
                 </div>
                 <div className="flex items-center gap-2">

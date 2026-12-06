@@ -11,9 +11,19 @@ export const Navbar = () => {
   const navigate = useNavigate();
   const [currentTheme, setCurrentTheme] = useState<"light" | "dark">("dark");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
     setCurrentTheme(getTheme());
+  }, []);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 16);
+    };
+    handleScroll();
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   useEffect(() => {
@@ -41,7 +51,13 @@ export const Navbar = () => {
   return (
     <>
       <div className="sticky top-0 z-40 pt-4 px-4 sm:px-6">
-        <header className="max-w-6xl mx-auto rounded-full bg-white/85 dark:bg-[#121215]/85 backdrop-blur-xl border border-zinc-200 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)] transition-colors">
+        <header
+          className={`max-w-6xl mx-auto rounded-full border transition-all duration-300 ${
+            isScrolled
+              ? "bg-white/60 dark:bg-[#121215]/55 backdrop-blur-2xl border-zinc-200/80 dark:border-white/15 shadow-[0_12px_40px_rgba(0,0,0,0.10)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.65)] ring-1 ring-black/[0.03] dark:ring-white/[0.06]"
+              : "bg-white/90 dark:bg-[#121215]/85 backdrop-blur-md border-zinc-200 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.06)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.45)]"
+          }`}
+        >
           <div className="px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
             {/* Brand */}
             <NavLink to={ROUTES.HOME} className="flex items-center gap-2.5 shrink-0">
@@ -50,10 +66,10 @@ export const Navbar = () => {
               </div>
               <div className="flex flex-col leading-none">
                 <span className="font-display font-bold text-base sm:text-lg tracking-tight text-zinc-900 dark:text-white">
-                  AgroSeason <span className="text-amber-700 dark:text-amber-400">AI</span>
+                  Agro<span className="text-amber-700 dark:text-amber-400">Season</span>
                 </span>
                 <span className="hidden lg:block text-[10px] font-medium tracking-wider uppercase text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  Seasonal &amp; Climatic ML
+                  Smart Crop Advisory
                 </span>
               </div>
             </NavLink>

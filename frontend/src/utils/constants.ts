@@ -1,4 +1,4 @@
-export const APP_NAME = "AgroPredicta";
+export const APP_NAME = "AgroSeason";
 
 export const CROPS = {
   WHEAT: "Wheat",

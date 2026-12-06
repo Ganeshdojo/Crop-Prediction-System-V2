@@ -225,12 +225,14 @@ h1, h2, h3, h4, .font-display {
   transform: rotate(180deg);
 }
 
-/* Page transition for theme change */
-body {
-  transition: background-color 0.1s ease, color 0.1s ease;
-}
+/* Page transition for theme change (layered so utility transitions like scale/transform are never overridden) */
+@layer base {
+  body {
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
 
-* {
-  transition: background-color 0.1s ease, border-color 0.1s ease,
-    color 0.1s ease;
+  * {
+    transition: background-color 0.15s ease, border-color 0.15s ease,
+      color 0.15s ease;
+  }
 }

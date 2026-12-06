@@ -6,7 +6,7 @@ A full-stack machine learning application for crop prediction, soil & climate an
 
 - **Crop Recommendation**: Predicts the most suitable crop and top alternatives from 7 soil & environmental parameters (`N`, `P`, `K`, `pH`, `temperature`, `rainfall`, `humidity`).
 - **Sample Presets & Live Weather**: One-click climate/soil presets (`High Rainfall & Humid`, `Cool Highland`, `Semi-Arid`, `Tropical`, `Warm Coastal`) and browser geolocation integration via OpenWeatherMap.
-- **Interactive Results & HTML Report**: Displays match analysis, optimal growing conditions, cultivation timeline, live 4-day weather forecast, and a downloadable, print-ready HTML/PDF report.
+- **Interactive Results & HTML Report**: Displays match analysis, optimal growing conditions, cultivation timeline, live 4-day weather forecast, and a downloadable, print-ready HTML report.
 - **Custom Model Training**: Upload CSV datasets with paginated/searchable preview and train **Random Forest** or **XGBoost** models (with SMOTE class balancing) directly from the UI.
 - **Active Model Tracking**: Displays the currently active ML algorithm and supported crop count on the Prediction page (`/api/models/active/`).
 - **Clerk Authentication**: Sign up, login, and email verification powered by Clerk.
